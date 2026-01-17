@@ -43,6 +43,11 @@ class VideoDownloader:
             'fragment_retries': 3,  # Retry fragmented downloads
             'skip_unavailable_fragments': True,  # Skip unavailable parts
             'http_chunk_size': 1048576,  # 1MB chunks for stability
+            'extractor_args': {
+                'youtube': {
+                    'player_client': ['android', 'ios']
+                }
+            }
         }
 
         try:
@@ -87,7 +92,7 @@ class VideoDownloader:
 
             # Try to probe with ffmpeg
             import ffmpeg  # type: ignore
-            probe = ffmpeg.probe(file_path, quiet=True)
+            probe = ffmpeg.probe(file_path)
 
             # Check if it has video stream
             video_streams = [s for s in probe['streams'] if s['codec_type'] == 'video']
