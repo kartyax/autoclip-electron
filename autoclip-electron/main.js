@@ -53,7 +53,7 @@ function createWindow() {
   });
 
   // Open DevTools (Always open for debugging now)
-  mainWindow.webContents.openDevTools();
+  // mainWindow.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {

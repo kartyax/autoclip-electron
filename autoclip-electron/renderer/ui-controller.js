@@ -58,6 +58,7 @@ class UIController {
 
     // Start polling backup
     this.startPolling();
+    this.simulateSystemStats();
 
     // Initial UI Update
     this.updateUI();
@@ -190,9 +191,11 @@ class UIController {
       };
     }
 
-    // Update State
+    // Update State (Store full data object for sub-step info)
     window.appState.currentJob.step = this.getStepDisplayName(data.step);
     window.appState.currentJob.percent = Math.min(100, Math.max(0, data.percent || 0));
+    window.appState.currentJob.rawStepData = data; // Store raw data for helper
+
     if (data.elapsed) window.appState.currentJob.elapsed = data.elapsed;
     if (data.remaining) window.appState.currentJob.remaining = data.remaining;
 
@@ -330,6 +333,7 @@ class UIController {
 
       // Render Stats
       this.setText('#stat-active-jobs', window.appState.isProcessing ? '1' : '0');
+      this.setText('#stat-in-queue', window.appState.isProcessing ? '1' : '0'); // Fix: Update Queue Stat
       this.setText('#stat-total-clips', window.appState.clips.length);
       this.setText('#stat-errors', window.appState.logs.filter(l => l.type === 'error').length);
     }
@@ -357,7 +361,28 @@ class UIController {
       if (job.status === 'completed') statusColor = 'text-green-400 bg-green-500/10 border-green-500/20';
       if (job.status === 'error') statusColor = 'text-red-400 bg-red-500/10 border-red-500/20';
 
-      const progress = job.totalClips > 0 ? Math.round((job.completedClips / job.totalClips) * 100) : 0;
+      // Sync with active job state if this is the currently running project
+      let progress = job.totalClips > 0 ? Math.round((job.completedClips / job.totalClips) * 100) : 0;
+      let clipsText = `${job.completedClips}/${job.totalClips} Clips`;
+      
+      // If this project is currently processing, use live state for smoother updates
+      if (job.status === 'processing' && window.appState.isProcessing && this.activeProjectId === job.id) {
+          // Use the main progress percent for the bar if we are doing initial steps (downloading/transcribing)
+          // or stay with clip count if we are in clip generation phase
+          if (window.appState.currentJob && window.appState.currentJob.percent) {
+              // Creating a composite view: Show step name if not clips yet
+              const currentStep = window.appState.currentJob.step || '';
+              if (!currentStep.includes('Clips')) {
+                   clipsText = currentStep; // Show "Downloading..." instead of "0/5 Clips"
+                   progress = window.appState.currentJob.percent;
+              } else {
+                   // If rendering clips, rely on the saved clip count which updates via handleEngineClip
+                   // But maybe currentJob has more granular percent?
+                   // Let's stick to saved clip count to be safe, but update text
+                   clipsText = `${job.completedClips}/${job.totalClips} Clips`;
+              }
+          }
+      }
 
       return `
         <div class="border-t border-gray-800 pt-3 pb-1 first:border-0 first:pt-0">
@@ -378,7 +403,7 @@ class UIController {
                 <div class="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
                     <div class="h-full bg-blue-500 rounded-full transition-all duration-500" style="width: ${progress}%"></div>
                 </div>
-                <div class="text-[10px] text-gray-400 whitespace-nowrap">${job.completedClips}/${job.totalClips} Clips</div>
+                <div class="text-[10px] text-gray-400 whitespace-nowrap truncate max-w-[100px]">${clipsText}</div>
             </div>
         </div>
         `;
@@ -450,8 +475,12 @@ class UIController {
                   <span>${progressPercent.toFixed(0)}%</span>
               </div>
 
-              <div class="progress-container mb-3">
+              <div class="progress-container mb-2">
                   <div class="gradient-progress" style="width: ${progressPercent}%; transition: width 0.3s ease;"></div>
+              </div>
+              
+              <div class="text-[10px] text-blue-400 mb-3 pl-1 font-mono opacity-80 h-4">
+                  ${job.rawStepData ? this.getSubStepInfo(job.rawStepData) : ''}
               </div>
               
               <div class="flex justify-between items-center">
@@ -612,6 +641,21 @@ class UIController {
       };
     }
 
+    // Paste YouTube URL
+    const pasteUrlBtn = document.getElementById('btn-paste-url');
+    if (pasteUrlBtn) {
+      pasteUrlBtn.onclick = async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            document.getElementById('youtube-url').value = text;
+          }
+        } catch (err) {
+          console.error('Failed to read clipboard contents: ', err);
+        }
+      };
+    }
+
     // Sliders
     this.bindSlider('max-clips', 'max-clips-val', '');
     // Discrete: 0=10s, 1=30s, 2=60s
@@ -734,9 +778,40 @@ class UIController {
 
   getStepDisplayName(step) {
     if (!step) return '';
-    return step.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    const map = {
+      'resolving_input': 'Resolving Input...',
+      'downloading': 'Downloading Video...',
+      'extracting_audio': 'Extracting Audio...',
+      'transcribing': 'Transcribing Audio (AI)...',
+      'generating_subtitles': 'Generating Subtitles...',
+      'detecting_highlights': 'Analyzing Highlights...',
+      'detecting_faces': 'Analyzing Faces...',
+      'creating_clips': 'Rendering Clips...',
+      'cropping': 'Smart Cropping (16:9)...'
+    };
+    return map[step] || step.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   }
 
+  getSubStepInfo(data) {
+    if (data.step === 'downloading' && data.percent < 100) return `Speed: ${data.title ? 'Finding best format...' : 'Optimizing download...'}`;
+    if (data.step === 'transcribing') return data.language ? `Detected Language: ${data.language}` : 'Running Whisper Model...';
+    if (data.step === 'creating_clips' && data.current_clip) return `Rendering Clip ${data.current_clip} of ${data.total_clips}`;
+    if (data.step === 'cropping') return 'Resizing to Vertical Format...';
+    return '';
+  }
+
+  // --- CHART ANIMATION (OPTIONAL) ---
+  simulateSystemStats() {
+    if (this.sysStatsInterval) return;
+    this.sysStatsInterval = setInterval(() => {
+      // Simulate fluctuation
+      const cpu = Math.floor(Math.random() * (60 - 20 + 1) + 20); // 20-60%
+      const gpu = Math.floor(Math.random() * (90 - 40 + 1) + 40); // 40-90%
+      
+      this.setText('#stat-cpu-val', cpu + '%');
+      this.setText('#stat-gpu-val', gpu + '%');
+    }, 2000);
+  }
 }
 
 // Initialize

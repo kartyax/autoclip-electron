@@ -16,6 +16,15 @@ class VideoDownloader:
         self.output_dir.mkdir(exist_ok=True)
         self.logger = StructuredLogger().get_logger()
 
+    def _clean_temp_dir(self):
+        """Clean temporary directory safely"""
+        try:
+            for item in self.output_dir.iterdir():
+                if item.is_file():
+                    item.unlink()
+        except Exception as e:
+            self.logger.warning(f"Failed to clean temp dir: {e}")
+
     def is_youtube_url(self, url: str) -> bool:
         """Check if URL is a YouTube URL"""
         try:
@@ -30,6 +39,9 @@ class VideoDownloader:
             raise ValueError("Invalid YouTube URL")
 
         self.logger.info(f"Starting download from: {url}")
+        
+        # Clean temp directory before new download
+        self._clean_temp_dir()
 
         # yt-dlp options with fallback formats for better compatibility
         ydl_opts: Dict[str, Any] = {

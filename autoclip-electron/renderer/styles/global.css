@@ -112,9 +112,23 @@ body {
     letter-spacing: 0.5px;
 }
 
+/* Pulse Animation */
+@keyframes pulse-yellow {
+    0% {
+        box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.4);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(250, 204, 21, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+    }
+}
+
 .status-running {
     background: rgba(250, 204, 21, 0.15);
     color: #FACC15;
+    animation: pulse-yellow 2s infinite;
 }
 
 .status-waiting {

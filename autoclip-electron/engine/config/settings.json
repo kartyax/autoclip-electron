@@ -71,6 +71,6 @@
     "level": "INFO",
     "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
   },
-  "project_name": "Untitled",
+  "project_name": "trading",
   "enable_crop": true
 }
