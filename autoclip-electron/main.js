@@ -53,7 +53,7 @@ function createWindow() {
   });
 
   // Open DevTools (Always open for debugging now)
-  // mainWindow.webContents.openDevTools();
+  mainWindow.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {
@@ -314,9 +314,14 @@ ipcMain.handle("select-folder", async () => {
   });
 
   if (!result.canceled && result.filePaths.length > 0) {
-    return { folderPath: result.filePaths[0] };
+        return { folderPath: result.filePaths[0] };
   }
   return null;
+});
+
+// Get downloads directory path
+ipcMain.handle("get-downloads-path", async () => {
+  return app.getPath("downloads");
 });
 
 // Get App State

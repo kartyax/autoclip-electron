@@ -38,6 +38,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Data persistence
   getHistory: () => ipcRenderer.invoke("get-history"),
   getClips: () => ipcRenderer.invoke("get-clips"),
+  
+  // Utility
+  getDownloadsPath: () => ipcRenderer.invoke("get-downloads-path"),
 });
 
 // Log that preload script loaded

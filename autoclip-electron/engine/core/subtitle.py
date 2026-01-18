@@ -289,7 +289,7 @@ class SubtitleGenerator:
                 vf = f"ass='{sub_path_escaped}'"
             else:
                 style = (
-                    "Fontname=Arial Black,"
+                    "Fontname=Arial,"
                     "Fontsize=22,"
                     "PrimaryColour=&H00FFFFFF,"
                     "OutlineColour=&H00000000,"
@@ -345,8 +345,8 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial Black,22,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,25,1
-Style: Pop,Arial Black,22,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,25,1
+Style: Default,Arial,22,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,25,1
+Style: Pop,Arial,26,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,25,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

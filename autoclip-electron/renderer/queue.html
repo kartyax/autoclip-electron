@@ -139,13 +139,37 @@
       </div>
 
       <!-- Dashboard Content -->
-      <div class="dashboard-content">
-        <!-- Queue Items Container (Dynamic) -->
-        <h2 class="text-xl font-semibold mb-6">Active Jobs</h2>
-        <div id="queue-container" class="space-y-4">
-          <!-- Injected by ui-controller.js -->
-          <div class="glass-card text-center text-gray-500 py-10 flex flex-col items-center justify-center">
-            <div class="text-sm italic">Loading...</div>
+      <div class="dashboard-content h-full flex flex-col pb-0 mb-0">
+        <!-- Active Job Section -->
+        <div class="glass-card p-6 mb-6">
+          <h2 class="text-xl font-semibold mb-4">Active Processing</h2>
+          <div id="queue-container">
+            <div class="text-center text-gray-500 py-6 italic">No active job running</div>
+          </div>
+        </div>
+
+        <!-- Pending Queue Section -->
+        <div class="glass-card p-6 mb-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-semibold">Pending Queue</h2>
+            <span id="queue-count" class="text-sm text-gray-400">0 jobs waiting</span>
+          </div>
+          <div id="queue-pending-list" class="space-y-3">
+            <div class="text-center text-gray-500 py-6 italic">Queue is empty</div>
+          </div>
+        </div>
+
+        <!-- Processing Logs Section -->
+        <div class="glass-card p-6 flex-1 flex flex-col mb-4">
+          <div class="flex justify-between items-center mb-4 shrink-0">
+            <h2 class="text-xl font-semibold">Processing Logs</h2>
+            <div class="flex gap-2">
+              <button onclick="window.uiController.clearLogs()" class="text-xs px-3 py-1 rounded bg-gray-700 hover:bg-gray-600 transition-colors">Clear</button>
+              <button onclick="window.uiController.downloadLogs()" class="text-xs px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 transition-colors">Download</button>
+            </div>
+          </div>
+          <div id="queue-logs-container" class="font-mono text-xs bg-black/30 rounded-lg p-4 flex-1 overflow-y-auto space-y-1">
+            <div class="text-gray-500 italic">Waiting for processing to start...</div>
           </div>
         </div>
       </div>

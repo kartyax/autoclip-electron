@@ -125,13 +125,14 @@
     <div class="main-content">
       <!-- Topbar -->
       <div class="topbar flex items-center justify-between px-8">
-        <h1 class="text-2xl font-bold">New Project</h1>
+        <h1 class="text-2xl font-bold" data-i18n="new_project.title">New Project</h1>
 
         <div class="flex items-center gap-4">
           <button onclick="window.router.navigate('dashboard')" class="btn-secondary">
             Cancel
           </button>
-          <button id="startProcessingBtn"
+          <button id="startProcessingBtn" 
+            onclick="if(window.uiController && window.uiController.startProcessing) { window.uiController.startProcessing(); } else { console.error('UIController not ready'); alert('Please wait, page is loading...'); }"
             class="px-6 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all">
             Start Processing
           </button>
@@ -140,178 +141,135 @@
 
       <!-- Dashboard Content -->
       <div class="dashboard-content">
-        <div class="main-grid">
-          <!-- Left Column (Project Details) -->
-          <div class="glass-card p-6">
-            <h2 class="text-xl font-semibold mb-6">Project Details</h2>
-            <div class="space-y-6">
-              <!-- Toggle for Input Type -->
-              <div class="input-type-toggle">
-                <label class="block text-sm font-medium mb-3 text-gray-400">Video Source</label>
-                <div class="flex gap-4">
-                  <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" name="input-type" value="local" checked class="hidden peer" />
-                    <div
-                      class="w-4 h-4 rounded-full border border-gray-500 peer-checked:bg-blue-500 peer-checked:border-blue-500 transition-all flex items-center justify-center">
-                      <div class="w-1.5 h-1.5 bg-white rounded-full opacity-0 peer-checked:opacity-100"></div>
-                    </div>
-                    <span class="text-sm">Local Video File</span>
-                  </label>
-                  <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" name="input-type" value="youtube" class="hidden peer" />
-                    <div
-                      class="w-4 h-4 rounded-full border border-gray-500 peer-checked:bg-blue-500 peer-checked:border-blue-500 transition-all flex items-center justify-center">
-                      <div class="w-1.5 h-1.5 bg-white rounded-full opacity-0 peer-checked:opacity-100"></div>
-                    </div>
-                    <span class="text-sm">YouTube Link</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Input Fields -->
-              <div id="input-container">
-                <!-- Local File Input -->
-                <div id="input-local">
-                  <label class="block text-sm font-medium mb-2 text-gray-400">Video File</label>
-                  <div class="flex gap-2">
-                    <input type="text" id="local-file-path" placeholder="Select video file" readonly />
-                    <button id="btn-browse-file" class="btn-secondary">Browse</button>
-                  </div>
-                </div>
-
-                <!-- YouTube Input -->
-                <div id="input-youtube" class="hidden">
-                  <label class="block text-sm font-medium mb-2 text-gray-400">YouTube URL</label>
-                  <div class="relative">
-                    <input type="url" id="youtube-url" placeholder="https://youtube.com/watch?v=..."
-                      class="pr-10" />
-                    <button id="btn-paste-url"
-                      class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-white transition-colors"
-                      title="Paste from clipboard">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
+        <div class="main-grid h-full flex flex-col" style="margin-bottom: 0;">
+          <!-- Single Full-Width Card -->
+          <div class="glass-card p-8 col-span-full flex-1">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+              
+              <!-- Left Column: Project Details -->
+              <div class="space-y-8">
+                <h2 class="text-xl font-semibold border-b border-white/10 pb-4 mb-6" data-i18n="new_project.details">Project Details</h2>
                 
-                <!-- Thumbnail Preview -->
-                <div id="thumbnail-preview" class="hidden mt-4">
-                  <label class="block text-sm font-medium mb-2 text-gray-400">Preview</label>
-                  <div class="relative aspect-video bg-gray-900 rounded-lg overflow-hidden border border-gray-700">
-                    <img id="thumbnail-img" class="w-full h-full object-cover" src="" alt="Video Thumbnail">
-                    <video id="thumbnail-video" class="w-full h-full object-cover hidden" muted></video>
-                    <div id="thumbnail-loading" class="absolute inset-0 flex items-center justify-center bg-gray-900/80 hidden">
-                      <svg class="animate-spin w-8 h-8 text-blue-500" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
+                <!-- Toggle for Input Type -->
+                <div class="input-type-toggle">
+                  <label class="block text-sm font-medium mb-4 text-gray-400" data-i18n="new_project.source">Video Source</label>
+                  <div class="flex gap-6 p-1 bg-white/5 rounded-lg w-fit">
+                    <label class="flex items-center gap-3 px-4 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-all has-[:checked]:bg-blue-500/20 has-[:checked]:text-blue-400">
+                      <input type="radio" name="input-type" value="local" checked class="hidden peer" />
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+                      <span class="text-sm font-medium">Local File</span>
+                    </label>
+                    <label class="flex items-center gap-3 px-4 py-2 rounded-md cursor-pointer hover:bg-white/5 transition-all has-[:checked]:bg-blue-500/20 has-[:checked]:text-blue-400">
+                      <input type="radio" name="input-type" value="youtube" class="hidden peer" />
+                      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                      <span class="text-sm font-medium">YouTube Link</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Input Fields -->
+                <div id="input-container" class="min-h-[80px]">
+                  <!-- Local File Input -->
+                  <div id="input-local">
+                    <label class="block text-sm font-medium mb-2 text-gray-400">Select Video</label>
+                    <div class="flex gap-3">
+                      <input type="text" id="local-file-path" placeholder="Choose a video file..." readonly class="flex-1 bg-black/20" />
+                      <button id="btn-browse-file" class="btn-secondary whitespace-nowrap px-6">Browse Files</button>
                     </div>
-                    <div id="thumbnail-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-gray-500">
-                      <svg class="w-12 h-12 mb-2 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                      </svg>
-                      <span class="text-xs">Video preview will appear here</span>
+                  </div>
+
+                  <!-- YouTube Input -->
+                  <div id="input-youtube" class="hidden">
+                    <label class="block text-sm font-medium mb-2 text-gray-400">YouTube URL</label>
+                    <div class="relative">
+                      <input type="url" id="youtube-url" placeholder="https://www.youtube.com/watch?v=..." class="pr-12 bg-black/20" />
+                      <button id="btn-paste-url"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-white transition-colors bg-white/5 rounded-md hover:bg-white/10"
+                        title="Paste">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <!-- Thumbnail Preview -->
+                  <div id="thumbnail-preview" class="hidden mt-6">
+                    <div class="relative aspect-video bg-black/40 rounded-lg overflow-hidden border border-white/10 shadow-lg group">
+                      <img id="thumbnail-img" class="w-full h-full object-cover opacity-50 group-hover:opacity-100 transition-opacity" src="" alt="">
+                      <video id="thumbnail-video" class="w-full h-full object-cover hidden" muted></video>
+                      <div id="thumbnail-loading" class="absolute inset-0 flex items-center justify-center bg-gray-900/80 hidden">
+                        <svg class="animate-spin w-8 h-8 text-blue-500" fill="none" viewBox="0 0 24 24">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      </div>
+                      <div id="thumbnail-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-gray-500 pointer-events-none">
+                        <span class="text-xs uppercase tracking-wider font-medium">Preview</span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <!-- Project Name -->
-              <div>
-                <label class="block text-sm font-medium mb-2 text-gray-400">Project Name</label>
-                <input type="text" id="project-name" placeholder="Enter project name" />
-              </div>
-
-              <!-- Output Folder -->
-              <div>
-                <label class="block text-sm font-medium mb-2 text-gray-400">Output Folder</label>
-                <div class="flex gap-2">
-                  <input type="text" id="output-folder-path" placeholder="Select output folder" readonly />
-                  <button id="btn-browse-folder" class="btn-secondary">Browse</button>
+                <!-- Project Name -->
+                <div>
+                  <label class="block text-sm font-medium mb-2 text-gray-400">Project Name</label>
+                  <input type="text" id="project-name" placeholder="Auto-generated if empty" class="bg-black/20" />
                 </div>
               </div>
 
-              <!-- Description -->
-              <div>
-                <label class="block text-sm font-medium mb-2 text-gray-400">Description</label>
-                <textarea class="resize-none" rows="3" placeholder="Optional description"></textarea>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column (Processing Settings) -->
-          <div class="glass-card p-6">
-            <h2 class="text-xl font-semibold mb-6">Processing Settings</h2>
-            <div class="space-y-6">
-              <!-- Max Clips -->
-              <div>
-                <label class="block text-sm font-medium mb-2 text-gray-400">Max Clips: <span id="max-clips-val"
-                    class="text-white">5</span></label>
-                <input type="range" id="max-clips" min="1" max="20" value="5" class="w-full" />
-                <div class="flex justify-between text-xs text-gray-500 mt-2">
-                  <span>1</span>
-                  <span>10</span>
-                  <span>20</span>
-                </div>
-              </div>
-
-              <!-- Clip Duration -->
-              <!-- Clip Duration -->
-              <div>
-                <label class="block text-sm font-medium mb-2 text-gray-400">Clip Duration: <span id="clip-duration-val"
-                    class="text-white">60s</span></label>
-                <input type="range" id="clip-duration" min="0" max="2" step="1" value="2" class="w-full" />
-                <div class="flex justify-between text-xs text-gray-500 mt-2">
-                  <span>10s</span>
-                  <span>30s</span>
-                  <span>60s</span>
-                </div>
-              </div>
-
-              <!-- Toggles -->
-              <div class="space-y-4">
-              <!-- Aspect Ratio -->
-              <div>
-                <label class="block text-sm font-medium mb-2 text-gray-400">Aspect Ratio</label>
-                <select id="aspect-ratio">
-                  <option value="9:16" selected>9:16 (Vertical / TikTok / Shorts)</option>
-                  <option value="1:1">1:1 (Square / Instagram)</option>
-                  <option value="16:9">16:9 (Landscape / YouTube)</option>
-                </select>
-              </div>
-                <div class="flex items-center justify-between opacity-50">
-                  <div class="flex flex-col">
-                    <span class="text-sm text-gray-300">Enhance Resolution</span>
-                    <span class="text-xs text-gray-500">Coming soon - AI upscaling</span>
+              <!-- Right Column: Settings -->
+              <div class="space-y-8">
+                <h2 class="text-xl font-semibold border-b border-white/10 pb-4 mb-6">Processing Settings</h2>
+                
+                  <!-- Quality Preset (Top priority) -->
+                  <div>
+                    <label class="block text-sm font-medium mb-2 text-gray-400">Output Quality</label>
+                    <select id="quality-preset" class="bg-black/20 p-3 h-auto">
+                      <option value="draft">Draft (Fastest, Larger File)</option>
+                      <option value="balanced" selected>Balanced (Recommended)</option>
+                      <option value="high">High Quality (Slowest, Compact)</option>
+                    </select>
                   </div>
-                  <label class="toggle-checkbox-label">
-                    <input type="checkbox" id="enhance-resolution" class="toggle-checkbox" disabled />
-                  </label>
-                </div>
-                <div class="flex items-center justify-between opacity-50">
-                  <div class="flex flex-col">
-                    <span class="text-sm text-gray-300">Noise Reduction</span>
-                    <span class="text-xs text-gray-500">Coming soon - AI denoise</span>
-                  </div>
-                  <label class="toggle-checkbox-label">
-                    <input type="checkbox" id="noise-reduction" class="toggle-checkbox" disabled />
-                  </label>
-                </div>
-              </div>
 
-              <!-- Quality -->
-              <div>
-                <label class="block text-sm font-medium mb-2 text-gray-400">Quality
-                  <span class="text-xs text-gray-500">(affects file size & encoding speed)</span>
-                </label>
-                <select id="quality-preset">
-                  <option value="draft">Draft (Fast, Larger file)</option>
-                  <option value="balanced" selected>Balanced (Recommended)</option>
-                  <option value="high">High (Slow, Smaller file)</option>
-                </select>
+                  <div class="grid grid-cols-2 gap-6">
+                     <!-- Aspect Ratio -->
+                    <div>
+                      <label class="block text-sm font-medium mb-2 text-gray-400">Aspect Ratio</label>
+                      <select id="aspect-ratio" class="bg-black/20">
+                        <option value="9:16" selected>9:16 (TikTok/Shorts)</option>
+                        <option value="1:1">1:1 (Instagram)</option>
+                        <option value="16:9">16:9 (YouTube)</option>
+                      </select>
+                    </div>
+                    <!-- Clip Duration -->
+                    <div>
+                         <label class="block text-sm font-medium mb-2 text-gray-400">Target Duration</label>
+                         <div class="relative pt-1">
+                             <input type="range" id="clip-duration" min="0" max="2" step="1" value="2" class="w-full" />
+                             <div class="flex justify-between text-[10px] text-gray-500 font-mono mt-1 uppercase tracking-wide">
+                              <span>Short (10s)</span>
+                              <span>Med (30s)</span>
+                              <span class="text-blue-400">Long (60s)</span>
+                            </div>
+                            <span id="clip-duration-val" class="absolute -top-7 right-0 text-xs font-bold bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded">60s</span>
+                         </div>
+                    </div>
+                  </div>
+
+                  <!-- Max Clips -->
+                  <div>
+                    <label class="block text-sm font-medium mb-4 text-gray-400">Maximum Clips to Generate</label>
+                    <div class="flex items-center gap-4">
+                        <span class="text-xs text-gray-500 font-mono w-8">1</span>
+                        <input type="range" id="max-clips" min="1" max="20" value="5" class="flex-1" />
+                        <span class="text-xs text-gray-500 font-mono w-8 text-right">20</span>
+                    </div>
+                    <div class="text-center mt-2">
+                        <span id="max-clips-val" class="text-2xl font-bold text-white bg-white/5 py-1 px-4 rounded-lg">5</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

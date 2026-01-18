@@ -121,18 +121,18 @@
       <!-- Topbar -->
       <div class="topbar flex items-center justify-between px-8">
         <div>
-          <h1 class="text-2xl font-bold">Export Hub</h1>
-          <p class="text-sm text-gray-400 mt-1">Batch export and share your clips</p>
+          <h1 class="text-2xl font-bold" data-i18n="export.title">Export Hub</h1>
+          <p class="text-sm text-gray-400 mt-1" data-i18n="export.subtitle">Batch export and share your clips</p>
         </div>
       </div>
 
       <!-- Dashboard Content -->
-      <div class="dashboard-content">
-        <div class="grid grid-cols-3 gap-6">
+      <div class="dashboard-content h-full flex flex-col pb-0 mb-0">
+        <div class="grid grid-cols-3 gap-6 h-full">
           <!-- Export Options -->
-          <div class="col-span-2 space-y-6">
+          <div class="col-span-2 space-y-6 flex flex-col h-full">
             <!-- Format Selection -->
-            <div class="glass-card p-5">
+            <div class="glass-card p-5 shrink-0">
               <h3 class="text-sm font-semibold text-gray-300 mb-4">Export Format</h3>
               <div class="grid grid-cols-3 gap-3">
                 <div class="p-4 rounded-lg border-2 border-blue-500 bg-blue-500/10 cursor-pointer text-center">
@@ -154,7 +154,7 @@
             </div>
 
             <!-- Quality Settings -->
-            <div class="glass-card p-5">
+            <div class="glass-card p-5 shrink-0">
               <h3 class="text-sm font-semibold text-gray-300 mb-4">Quality Settings</h3>
               <div class="space-y-4">
                 <div>
@@ -181,16 +181,16 @@
             </div>
 
             <!-- Clips to Export -->
-            <div class="glass-card p-5">
-              <div class="flex justify-between items-center mb-4">
+            <div class="glass-card p-5 flex flex-col flex-1 min-h-0 mb-4">
+              <div class="flex justify-between items-center mb-4 shrink-0">
                 <h3 class="text-sm font-semibold text-gray-300">Clips to Export</h3>
                 <button class="text-xs text-blue-400 hover:text-blue-300" onclick="window.uiController.selectAllExport()">Select All</button>
               </div>
               
-              <div id="export-clips-list" class="space-y-2 max-h-96 overflow-y-auto pr-2 custom-scrollbar border border-gray-700 rounded-lg p-2 min-h-[200px]">
+              <div id="export-clips-list" class="space-y-2 flex-1 overflow-y-auto pr-2 custom-scrollbar border border-gray-700 rounded-lg p-2">
                 <!-- Injected via uiController -->
-                <div class="flex flex-col items-center justify-center h-full text-gray-500 py-10">
-                    <p>No clips available</p>
+                <div class="flex flex-col items-center justify-center h-full text-gray-500">
+                    <p>No clips available to export</p>
                 </div>
               </div>
             </div>
@@ -200,7 +200,7 @@
           <div class="space-y-6">
             <!-- Quick Share -->
             <div class="glass-card p-5">
-              <h3 class="text-sm font-semibold text-gray-300 mb-4">Quick Share (Open Browser)</h3>
+              <h3 class="text-sm font-semibold text-gray-300 mb-4">Quick Share</h3>
               <div class="space-y-3">
                 <button onclick="window.electronAPI.openExternal('https://www.tiktok.com/upload')" class="w-full p-3 rounded-lg bg-gradient-to-r from-pink-500 to-red-500 text-white font-medium flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -209,7 +209,7 @@
                   TikTok
                 </button>
                 <button onclick="window.electronAPI.openExternal('https://www.instagram.com/')" class="w-full p-3 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 text-white font-medium flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24">
                     <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073z"/>
                   </svg>
                   Instagram
@@ -221,7 +221,6 @@
                   YouTube Shorts
                 </button>
               </div>
-              <p class="text-xs text-gray-500 text-center mt-3">Shortcuts to Upload Pages</p>
             </div>
 
             <!-- Export Summary -->

@@ -61,7 +61,7 @@
           </div>
 
           <!-- 5. Analytics -->
-          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer" data-page="analytics">
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer icon-analytics" data-page="analytics">
             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
@@ -71,7 +71,7 @@
           </div>
 
           <!-- 6. History -->
-          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer" data-page="history">
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer icon-history" data-page="history">
             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -80,7 +80,7 @@
           </div>
 
           <!-- 7. Export -->
-          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer" data-page="export">
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer icon-export" data-page="export">
             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -110,7 +110,7 @@
           </div>
 
           <!-- 10. Help -->
-          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer" data-page="help">
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer icon-help" data-page="help">
             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -125,13 +125,13 @@
     <div class="main-content">
       <!-- Topbar -->
       <div class="topbar flex items-center justify-between px-8">
-        <h1 class="text-2xl font-bold">Dashboard</h1>
+        <h1 class="text-2xl font-bold" data-i18n="dashboard.title">Dashboard</h1>
 
         <div class="flex items-center gap-4">
-          <div class="status-badge status-idle">
+          <div class="status-badge status-idle" data-i18n="dashboard.idle">
             Idle
           </div>
-          <button onclick="window.router.navigate('new-project')"
+          <button onclick="window.router.navigate('new-project')" data-i18n="dashboard.start"
             class="px-6 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all">
             Start Processing
           </button>
@@ -150,7 +150,7 @@
                   d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             </div>
-            <div class="text-gray-400 text-sm mb-1">Active Projects</div>
+            <div class="text-gray-400 text-sm mb-1" data-i18n="dashboard.stats.active">Active Projects</div>
             <div id="stat-active-jobs" class="text-4xl font-bold">0</div>
           </div>
 
@@ -162,7 +162,7 @@
                   d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <div class="text-gray-400 text-sm mb-1">In Queue</div>
+            <div class="text-gray-400 text-sm mb-1" data-i18n="dashboard.stats.queue">In Queue</div>
             <div id="stat-in-queue" class="text-4xl font-bold">0</div>
           </div>
 
@@ -174,7 +174,7 @@
                   d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <div class="text-gray-400 text-sm mb-1">Completed</div>
+            <div class="text-gray-400 text-sm mb-1" data-i18n="dashboard.stats.completed">Completed</div>
             <div id="stat-total-clips" class="text-4xl font-bold">0</div>
           </div>
 
@@ -186,7 +186,7 @@
                   d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <div class="text-gray-400 text-sm mb-1">Errors</div>
+            <div class="text-gray-400 text-sm mb-1" data-i18n="dashboard.stats.errors">Errors</div>
             <div id="stat-errors" class="text-4xl font-bold">0</div>
           </div>
         </div>
@@ -195,17 +195,28 @@
         <div class="main-grid">
           <!-- Processing Queue -->
           <div class="glass-card p-6">
-            <h2 class="text-xl font-semibold mb-6">Processing Queue</h2>
+            <h2 class="text-xl font-semibold mb-6" data-i18n="dashboard.queue_title">Processing Queue</h2>
             <div id="queue-container">
-              <div class="text-gray-500 italic text-sm">No active jobs running</div>
+              <div class="text-gray-500 italic text-sm" data-i18n="dashboard.no_jobs">No active jobs running</div>
+            </div>
+          </div>
+
+          <!-- Live Logs Panel -->
+          <div class="glass-card p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xl font-semibold">Processing Logs</h2>
+              <button onclick="window.uiController.clearLogs()" class="text-xs text-gray-400 hover:text-white transition-colors">Clear</button>
+            </div>
+            <div id="live-logs-container" class="font-mono text-xs bg-black/30 rounded-lg p-4 h-48 overflow-y-auto space-y-1">
+              <div class="text-gray-500 italic">Waiting for processing to start...</div>
             </div>
           </div>
 
           <!-- Recent Projects -->
-          <div class="glass-card p-6">
-            <h2 class="text-xl font-semibold mb-6">Recent Projects</h2>
+          <div class="glass-card p-6 col-span-full">
+            <h2 class="text-xl font-semibold mb-6" data-i18n="dashboard.recent">Recent Projects</h2>
 
-            <div id="recent-projects-list" class="space-y-4">
+            <div id="recent-projects-list" class="space-y-4 max-h-[200px] overflow-y-auto pr-2">
               <!-- Content populated dynamically by ui-controller.js -->
             </div>
           </div>

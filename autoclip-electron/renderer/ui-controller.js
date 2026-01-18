@@ -22,6 +22,8 @@ class UIController {
 
     // Sidebar State
     this.isSidebarCollapsed = localStorage.getItem('sidebar_collapsed') === 'true';
+    this.jobs = this.loadProjects();
+    this.pendingQueue = [];
 
     // Load Data from Backend (Async)
     this.history = [];
@@ -245,22 +247,7 @@ class UIController {
     const sidebar = document.querySelector('.sidebar');
     if (!sidebar) return;
     
-    // Create toggle if not exists
-    if (!sidebar.querySelector('.sidebar-toggle')) {
-      const toggleBtn = document.createElement('div');
-      toggleBtn.className = 'sidebar-toggle';
-      toggleBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>`;
-      toggleBtn.title = "Toggle Sidebar";
-      toggleBtn.onclick = (e) => {
-        e.stopPropagation(); 
-        this.toggleSidebar();
-      };
-      
-      // Append directly to sidebar container (positioned absolutely at bottom)
-      sidebar.appendChild(toggleBtn);
-    }
-    
-    // Inject titles for tooltips
+    // Inject titles for tooltips on nav items
     const navItems = sidebar.querySelectorAll('.nav-item');
     navItems.forEach(item => {
       const textSpan = item.querySelector('span');
@@ -269,20 +256,8 @@ class UIController {
       }
     });
 
-    // Apply state
-    if (this.isSidebarCollapsed) {
-      sidebar.classList.add('collapsed');
-    } else {
-      sidebar.classList.remove('collapsed');
-    }
-    
-    // Enable animation after initial render to avoid layout shift animation on navigation
-    // Use requestAnimationFrame or setTimeout to ensure transition class is added AFTER layout
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        sidebar.classList.add('animated');
-      });
-    });
+    // Ensure sidebar is always expanded
+    sidebar.classList.remove('collapsed');
   }
   
   toggleSidebar() {
@@ -445,13 +420,86 @@ class UIController {
   }
 
   handleEngineLog(data) {
+    console.log('[UI] 📝 Log:', data.message);
+    
     // Append Log
     window.appState.logs.push({
       timestamp: new Date().toISOString(),
       message: data.message,
-      type: data.level === 'WARNING' ? 'warning' : 'info'
+      level: data.level,
+      type: data.level === 'WARNING' ? 'warning' : (data.level === 'ERROR' ? 'error' : 'info')
     });
+    
+    // Update both log pages
+    this.updateLogs(); // For Logs page
+    this.updateLiveLogs(); // For Dashboard live panel
+  }
+  
+  updateLiveLogs() {
+    // Target both Dashboard and Queue log containers
+    const containers = [
+        document.getElementById('live-logs-container'),
+        document.getElementById('queue-logs-container')
+    ];
+
+    containers.forEach(container => {
+        if (!container) return;
+
+        if (window.appState.logs.length === 0) {
+          container.innerHTML = `<div class="text-gray-500 italic">Waiting for processing to start...</div>`;
+          return;
+        }
+
+        // Show last 20 logs
+        const recentLogs = window.appState.logs.slice(-20);
+        
+        const logsHtml = recentLogs.map(log => {
+          let colorClass = 'text-gray-300';
+          const time = new Date(log.timestamp).toLocaleTimeString('en-US', { hour12: false });
+          
+          if (log.level === 'WARNING') colorClass = 'text-yellow-400';
+          if (log.level === 'ERROR') colorClass = 'text-red-400';
+          if (log.level === 'INFO') colorClass = 'text-blue-300';
+          
+          return `<div class="${colorClass}"><span class="text-gray-500">[${time}]</span> ${log.message}</div>`;
+        }).join('');
+
+        container.innerHTML = logsHtml;
+        container.scrollTop = container.scrollHeight; // Auto-scroll to bottom
+    });
+  }
+  
+  clearLogs() {
+    window.appState.logs = [];
     this.updateLogs();
+    this.updateLiveLogs();
+    console.log('[UI] Logs cleared');
+  }
+  
+  downloadLogs() {
+    if (window.appState.logs.length === 0) {
+      alert('No logs to download');
+      return;
+    }
+    
+    // Format logs as text
+    const logsText = window.appState.logs.map(log => {
+      const time = new Date(log.timestamp).toLocaleString();
+      return `[${time}] [${log.level || 'INFO'}] ${log.message}`;
+    }).join('\n');
+    
+    // Create blob and download
+    const blob = new Blob([logsText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `autoclip-logs-${Date.now()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    console.log('[UI] Logs downloaded');
   }
 
   handleEngineError(data) {
@@ -725,15 +773,9 @@ class UIController {
     const queueContainer = document.getElementById('queue-container');
 
     if (!queueContainer) {
-      console.error("[UI] ERROR: queue-container element NOT FOUND!");
-      console.log("[UI] Current page:", window.router?.currentPage);
-      console.log("[UI] Body preview:", document.body.innerHTML.substring(0, 200));
+      // Not on queue page, ignore
       return;
-    }
-
-    console.log("[UI] queue-container found:", queueContainer);
-
-    // Prevent event bubbling to nav-item or global listeners
+    } // Prevent event bubbling to nav-item or global listeners
     queueContainer.onclick = (e) => {
       e.stopPropagation();
     };
@@ -1026,9 +1068,16 @@ class UIController {
   // --- USER ACTIONS ---
 
   initNewProjectPage() {
+    console.log('[UI] Initializing New Project Page...');
+    
+    // Restore previously saved form data
+    this.restoreNewProjectForm();
+    
     // Dynamic Input Toggle Logic
-    const radioContainer = document.querySelector('.input-type-toggle'); // wrapper
-    if (!radioContainer) return; // Might handle in html natively with onclicks, but let's see.
+    const radioContainer = document.querySelector('.input-type-toggle');
+    if (!radioContainer) {
+      console.warn('[UI] Radio container not found');
+    }
 
     // Using event delegation or direct bindings if elements exist
     const youtubeInputDiv = document.getElementById('input-youtube');
@@ -1043,6 +1092,7 @@ class UIController {
           if (youtubeInputDiv) youtubeInputDiv.classList.add('hidden');
           if (localInputDiv) localInputDiv.classList.remove('hidden');
         }
+        this.saveNewProjectForm(); // Auto-save on change
       };
     });
 
@@ -1053,20 +1103,12 @@ class UIController {
         const result = await window.electronAPI.selectFile();
         if (result && result.filePath) {
           document.getElementById('local-file-path').value = result.filePath;
-          // Show local video thumbnail
           this.showLocalVideoThumbnail(result.filePath);
+          this.saveNewProjectForm();
         }
       };
-    }
-
-    const browseFolderBtn = document.getElementById('btn-browse-folder');
-    if (browseFolderBtn) {
-      browseFolderBtn.onclick = async () => {
-        const result = await window.electronAPI.selectFolder();
-        if (result && result.folderPath) {
-          document.getElementById('output-folder-path').value = result.folderPath;
-        }
-      };
+    } else {
+      console.warn('[UI] Browse file button not found');
     }
 
     // Paste YouTube URL
@@ -1077,8 +1119,8 @@ class UIController {
           const text = await navigator.clipboard.readText();
           if (text) {
             document.getElementById('youtube-url').value = text;
-            // Show YouTube thumbnail
             this.showYouTubeThumbnail(text);
+            this.saveNewProjectForm();
           }
         } catch (err) {
           console.error('Failed to read clipboard contents: ', err);
@@ -1094,19 +1136,110 @@ class UIController {
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
           this.showYouTubeThumbnail(e.target.value);
+          this.saveNewProjectForm();
         }, 500);
       };
     }
+    
+    // Auto-save on all input changes
+    ['project-name', 'max-clips', 'clip-duration', 'aspect-ratio', 'quality-preset'].forEach(id => {
+      const elem = document.getElementById(id);
+      if (elem) {
+        elem.addEventListener('input', () => this.saveNewProjectForm());
+        elem.addEventListener('change', () => this.saveNewProjectForm());
+      }
+    });
 
     // Sliders
     this.bindSlider('max-clips', 'max-clips-val', '');
-    // Discrete: 0=10s, 1=30s, 2=60s
     this.bindDiscreteSlider('clip-duration', 'clip-duration-val', [10, 30, 60], 's');
 
     // Start Button
     const startBtn = document.getElementById('startProcessingBtn');
     if (startBtn) {
-      startBtn.onclick = () => this.startProcessing();
+      console.log('[UI] Start button found, binding onclick');
+      startBtn.onclick = () => {
+        console.log('[UI] Start Processing clicked!');
+        this.startProcessing();
+      };
+    } else {
+      console.error('[UI] ❌ START BUTTON NOT FOUND! ID: startProcessingBtn');
+    }
+    
+    console.log('[UI] New Project Page initialized successfully');
+  }
+  
+  // Debug helper - Call from console: window.uiController.testStartButton()
+  testStartButton() {
+    console.log('=== TESTING START BUTTON ===');
+    const btn = document.getElementById('startProcessingBtn');
+    console.log('Button element:', btn);
+    console.log('Button onclick:', btn?.onclick);
+    console.log('UIController exists:', !!window.uiController);
+    console.log('startProcessing method:', typeof this.startProcessing);
+    
+    if (btn) {
+      console.log('✅ Button found!');
+      console.log('Triggering click...');
+      btn.click();
+    } else {
+      console.error('❌ Button NOT found!');
+    }
+  }
+  
+  saveNewProjectForm() {
+    const formData = {
+      inputType: document.querySelector('input[name="input-type"]:checked')?.value || 'local',
+      youtubeUrl: document.getElementById('youtube-url')?.value || '',
+      localFilePath: document.getElementById('local-file-path')?.value || '',
+      projectName: document.getElementById('project-name')?.value || '',
+      maxClips: document.getElementById('max-clips')?.value || '5',
+      clipDuration: document.getElementById('clip-duration')?.value || '1',
+      aspectRatio: document.getElementById('aspect-ratio')?.value || '9:16',
+      quality: document.getElementById('quality-preset')?.value || 'balanced'
+    };
+    
+    localStorage.setItem('newProjectFormData', JSON.stringify(formData));
+    console.log('[UI] Form data saved to localStorage');
+  }
+  
+  restoreNewProjectForm() {
+    const savedData = localStorage.getItem('newProjectFormData');
+    if (!savedData) return;
+    
+    try {
+      const formData = JSON.parse(savedData);
+      console.log('[UI] Restoring form data:', formData);
+      
+      // Restore input type
+      const radioBtn = document.querySelector(`input[name="input-type"][value="${formData.inputType}"]`);
+      if (radioBtn) {
+        radioBtn.checked = true;
+        // Trigger change to show/hide correct section
+        radioBtn.dispatchEvent(new Event('change'));
+      }
+      
+      // Restore values
+      const fields = {
+        'youtube-url': formData.youtubeUrl,
+        'local-file-path': formData.localFilePath,
+        'project-name': formData.projectName,
+        'max-clips': formData.maxClips,
+        'clip-duration': formData.clipDuration,
+        'aspect-ratio': formData.aspectRatio,
+        'quality-preset': formData.quality
+      };
+      
+      Object.entries(fields).forEach(([id, value]) => {
+        const elem = document.getElementById(id);
+        if (elem && value) {
+          elem.value = value;
+        }
+      });
+      
+      console.log('[UI] Form data restored successfully');
+    } catch (e) {
+      console.error('[UI] Failed to restore form data:', e);
     }
   }
 
@@ -1129,46 +1262,87 @@ class UIController {
   }
 
   async startProcessing() {
+    console.log('[UI] ▶️ Start Processing initiated');
+    
     // Validate
-    const inputType = document.querySelector('input[name="input-type"]:checked').value;
+    const inputTypeRadio = document.querySelector('input[name="input-type"]:checked');
+    if (!inputTypeRadio) {
+      console.error('[UI] No input type selected');
+      return alert("Please select input type (YouTube or Local)");
+    }
+    
+    const inputType = inputTypeRadio.value;
+    console.log('[UI] Input type:', inputType);
+    
     let input = "";
 
     if (inputType === 'youtube') {
-      input = document.getElementById('youtube-url').value.trim();
-      if (!input.startsWith('http')) return alert("Invalid YouTube URL");
+      const youtubeInput = document.getElementById('youtube-url');
+      if (!youtubeInput) {
+        console.error('[UI] YouTube URL input not found');
+        return alert("YouTube URL input field not found");
+      }
+      input = youtubeInput.value.trim();
+      console.log('[UI] YouTube URL:', input);
+      
+      if (!input) {
+        return alert("Enter YouTube URL");
+      }
+      if (!input.startsWith('http')) {
+        return alert("Invalid YouTube URL - must start with http");
+      }
     } else {
-      input = document.getElementById('local-file-path').value.trim();
-      if (!input) return alert("Select a video file");
+      const localInput = document.getElementById('local-file-path');
+      if (!localInput) {
+        console.error('[UI] Local file path input not found');
+        return alert("Local file input field not found");
+      }
+      input = localInput.value.trim();
+      console.log('[UI] Local file:', input);
+      
+      if (!input) {
+        return alert("Select a video file");
+      }
     }
 
-    const output = document.getElementById('output-folder-path').value.trim();
-    if (!output) return alert("Select output folder");
+    // Always use default output folder: Downloads/AutoClip
+    let output;
+    if (window.electronAPI && window.electronAPI.getDownloadsPath) {
+      output = await window.electronAPI.getDownloadsPath();
+      output = output + '/AutoClip';
+      console.log('[UI] Using output folder:', output);
+    } else {
+      // Fallback if API not available
+      output = '~/Downloads/AutoClip';
+      console.log('[UI] Using fallback output:', output);
+    }
 
-    const maxClips = document.getElementById('max-clips').value;
+    const maxClipsInput = document.getElementById('max-clips');
+    const maxClips = maxClipsInput ? maxClipsInput.value : '5';
+    console.log('[UI] Max clips:', maxClips);
 
     // Decode Duration
-    const durationIndex = document.getElementById('clip-duration').value;
+    const durationSlider = document.getElementById('clip-duration');
+    const durationIndex = durationSlider ? durationSlider.value : '1';
     const durationValues = [10, 30, 60];
     const duration = durationValues[durationIndex];
+    console.log('[UI] Clip duration:', duration);
 
     // Project Name Handling
     const projectNameInput = document.getElementById('project-name');
     const projectName = projectNameInput ? projectNameInput.value.trim() : "Untitled Project";
+    console.log('[UI] Project name:', projectName);
 
     // Aspect Ratio
     const aspectSelect = document.getElementById('aspect-ratio');
-    // Default to 9:16 if not found
     const aspect = aspectSelect ? aspectSelect.value : '9:16';
-    
-    // Enable crop is true unless aspect is 16:9 (original/landscape)
     const enableCrop = aspect !== '16:9';
-
-    console.log('[DEBUG] Aspect Ratio:', aspect);
-    console.log('[DEBUG] Enable Crop:', enableCrop);
+    console.log('[UI] Aspect:', aspect, 'Crop enabled:', enableCrop);
 
     // Quality Preset
     const qualitySelect = document.getElementById('quality-preset');
     const qualityPreset = qualitySelect ? qualitySelect.value : 'balanced';
+    console.log('[UI] Quality:', qualityPreset);
 
     // 1. Create Project Record immediately
     const newProject = this.createProject({
@@ -1176,6 +1350,7 @@ class UIController {
       type: inputType === 'local' ? "Local Video" : "YouTube",
       totalClips: parseInt(maxClips)
     });
+    console.log('[UI] Project created with ID:', newProject.id);
 
     // Build logic payload
     const payload = {
@@ -1184,46 +1359,57 @@ class UIController {
       output,
       maxClips: parseInt(maxClips),
       clipDuration: parseInt(duration),
-      projectName: projectName || "Untitled", // Send project name to engine
-      enableCrop: enableCrop, // Send crop toggle to engine based on aspect
-      aspect: aspect, // Send aspect ratio to engine
-      quality: qualityPreset, // Send quality preset to engine
+      projectName: projectName || "Untitled",
+      enableCrop: enableCrop,
+      aspect: aspect,
+      quality: qualityPreset,
       subtitle: "tiktok",
       projectId: newProject.id
     };
 
-    console.log('[DEBUG] Payload to engine:', payload); // Debug
+    console.log('[UI] 📦 Payload to engine:', JSON.stringify(payload, null, 2));
 
-    if (window.appState.isProcessing) {
-        // Add to Pending Queue
+    if (window.appState && window.appState.isProcessing) {
         console.log("[UI] Engine is busy. Adding to pending queue.");
         this.pendingQueue.push({
             project: newProject,
             payload: payload
         });
         
-        // Update project status visually to pending
         newProject.status = 'pending';
         this.saveProjects();
         alert(`Project "${projectName}" added to queue! It will start automatically.`);
         
-        // Go back to Dashboard
-        window.router.navigate('dashboard.html');
+        window.router.navigate('dashboard');
         return;
     }
 
     // Start immediately
     this.activeProjectId = newProject.id;
     
-    // Update local job status
     const jobIndex = this.jobs.findIndex(j => j.id === newProject.id);
     if (jobIndex !== -1) {
         this.jobs[jobIndex].status = 'processing';
         this.saveProjects();
     }
 
-    // Call Engine
-    await window.electronAPI.startEngine(payload);
+    console.log('[UI] 🚀 Calling engine with payload...');
+    try {
+      await window.electronAPI.startEngine(payload);
+      console.log('[UI] ✅ Engine started successfully');
+      
+      // Clear saved form data after successful start
+      localStorage.removeItem('newProjectFormData');
+      console.log('[UI] Form data cleared');
+      
+      // Navigate to dashboard
+      setTimeout(() => {
+        window.router.navigate('dashboard');
+      }, 500);
+    } catch (error) {
+      console.error('[UI] ❌ Error starting engine:', error);
+      alert('Failed to start processing: ' + error.message);
+    }
   }
 
   async stopEngine() {
@@ -1729,8 +1915,9 @@ class UIController {
   }
 
   setLanguage(lang) {
+      console.log('[i18n] Setting language to:', lang);
       localStorage.setItem('language', lang);
-      // console.log("[Settings] Language set to:", lang); // Reduce noise
+      console.log('[i18n] Saved to localStorage. Current value:', localStorage.getItem('language'));
       
       const t = this.translations[lang] || this.translations['en'];
       
@@ -1741,48 +1928,49 @@ class UIController {
               if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
                   el.placeholder = t[key];
               } else {
-                  // Only replace text node, preserve children icons if any? 
-                  // For now simple innerText replacement is safer for consistency
                   el.innerText = t[key]; 
               }
           }
       });
 
-      // Manual Sidebar Update (Selection by icon class parent)
-      const navItems = document.querySelectorAll('.sidebar .nav-item');
-      if (navItems.length >= 8) { 
-           this.safeSetText(navItems[0]?.querySelector('span'), t["sidebar.dashboard"]);
-           this.safeSetText(navItems[1]?.querySelector('span'), t["sidebar.new_project"]);
-           this.safeSetText(navItems[2]?.querySelector('span'), t["sidebar.queue"]);
-           this.safeSetText(navItems[3]?.querySelector('span'), t["sidebar.clips"]);
-           this.safeSetText(navItems[4]?.querySelector('span'), t["sidebar.analytics"]);
-           this.safeSetText(navItems[5]?.querySelector('span'), t["sidebar.history"]);
-           this.safeSetText(navItems[6]?.querySelector('span'), t["sidebar.export"]);
-           this.safeSetText(navItems[7]?.querySelector('span'), t["sidebar.logs"]);
-           this.safeSetText(navItems[8]?.querySelector('span'), t["sidebar.settings"]);
-           this.safeSetText(navItems[9]?.querySelector('span'), t["sidebar.help"]);
-      }
+      // Sidebar Translation - Use specific icon classes for reliability
+      this.translateSidebarItem('.icon-dashboard', t["sidebar.dashboard"]);
+      this.translateSidebarItem('.icon-new-project', t["sidebar.new_project"]);
+      this.translateSidebarItem('.icon-queue', t["sidebar.queue"]);
+      this.translateSidebarItem('.icon-clips', t["sidebar.clips"]);
+      this.translateSidebarItem('.icon-analytics', t["sidebar.analytics"]);
+      this.translateSidebarItem('.icon-history', t["sidebar.history"]);
+      this.translateSidebarItem('.icon-export', t["sidebar.export"]);
+      this.translateSidebarItem('.icon-logs', t["sidebar.logs"]);
+      this.translateSidebarItem('.icon-settings', t["sidebar.settings"]);
+      this.translateSidebarItem('.icon-help', t["sidebar.help"]);
       
-      // Update dynamic elements (like buttons that might fallback)
+      // Update dynamic elements
       this.updateDynamicElements(t);
+      
+      console.log('[i18n] Language applied:', lang);
+  }
+  
+  translateSidebarItem(iconClass, text) {
+      const item = document.querySelector(iconClass);
+      if (item) {
+          const span = item.querySelector('span');
+          if (span && text) {
+              span.innerText = text;
+          }
+      }
   }
   
   updateDynamicElements(t) {
       // Helper for specific dynamic elements if needed
       const processBtn = document.getElementById('btn-process');
-      if (processBtn && processBtn.innerText === "Start Processing") { 
-          // Only update if not loading state to avoid overwriting "Processing..."
-          processBtn.innerText = t["new_project.button"];
+      if (processBtn && processBtn.innerText.includes("Processing")) { 
+          // Don't override if currently processing
+          return;
       }
-  }
-  
-  updateSidebarText(selector, text) {
-      const els = document.querySelectorAll(selector);
-      els.forEach(el => el.innerText = text);
-  }
-  
-  safeSetText(el, text) {
-      if (el && text) el.innerText = text;
+      if (processBtn) {
+          processBtn.innerText = t["new_project.button"] || "Start Processing";
+      }
   }
 }
 
@@ -1809,13 +1997,20 @@ window.uiController.translations = {
     "dashboard.idle": "Idle",
     "dashboard.start": "Start Processing",
     "dashboard.stats.active": "Active Jobs",
+    "dashboard.stats.queue": "In Queue",
+    "dashboard.stats.completed": "Completed",
+    "dashboard.stats.errors": "Errors",
     "dashboard.stats.clips": "Total Clips",
     "dashboard.stats.hours": "Time Saved",
+    "dashboard.queue_title": "Processing Queue",
+    "dashboard.no_jobs": "No active jobs running",
     "dashboard.recent": "Recent Projects",
     
     // New Project
     "new_project.title": "New Project",
     "new_project.subtitle": "Process video content into shorts",
+    "new_project.details": "Project Details",
+    "new_project.source": "Video Source",
     "new_project.youtube_label": "YouTube URL",
     "new_project.youtube_placeholder": "Paste YouTube link here...",
     "new_project.local_label": "Or upload local file",
@@ -1873,13 +2068,20 @@ window.uiController.translations = {
     "dashboard.idle": "Menganggur",
     "dashboard.start": "Mulai Proses",
     "dashboard.stats.active": "Tugas Aktif",
+    "dashboard.stats.queue": "Dalam Antrean",
+    "dashboard.stats.completed": "Selesai",
+    "dashboard.stats.errors": "Kesalahan",
     "dashboard.stats.clips": "Total Klip",
     "dashboard.stats.hours": "Waktu Hemat",
+    "dashboard.queue_title": "Antrean Proses",
+    "dashboard.no_jobs": "Tidak ada tugas aktif",
     "dashboard.recent": "Proyek Terbaru",
     
     // New Project
     "new_project.title": "Proyek Baru",
     "new_project.subtitle": "Proses video menjadi video pendek",
+    "new_project.details": "Detail Proyek",
+    "new_project.source": "Sumber Video",
     "new_project.youtube_label": "URL YouTube",
     "new_project.youtube_placeholder": "Tempel link YouTube di sini...",
     "new_project.local_label": "Atau unggah file lokal",
@@ -1926,9 +2128,7 @@ if (savedTheme === 'light') {
     document.body.classList.add('light-mode');
 }
 
-// Apply language on load
-window.addEventListener('DOMContentLoaded', () => {
-    const savedLang = localStorage.getItem('language') || 'en';
-    // Delay slightly to ensure UI is ready (tho DOMContentLoaded implies it)
-    setTimeout(() => window.uiController.setLanguage(savedLang), 100);
-});
+// Apply language on initial load (router will handle subsequent navigations)
+// Language persistence is now handled in router.js during navigation
+const initialLang = localStorage.getItem('language') || 'en';
+console.log('[i18n] Initial language from localStorage:', initialLang);

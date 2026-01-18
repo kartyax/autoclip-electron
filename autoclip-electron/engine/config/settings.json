@@ -71,6 +71,6 @@
     "level": "INFO",
     "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
   },
-  "project_name": "mensrea",
+  "project_name": "Pandji",
   "enable_crop": true
 }

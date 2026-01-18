@@ -229,6 +229,9 @@ class VideoClipper:
             import cv2
             import mediapipe as mp
             import numpy as np
+            if not hasattr(mp, 'solutions'):
+                self.logger.warning("MediaPipe installation found but 'solutions' attribute is missing. Reinstall mediapipe.")
+                return None
         except ImportError:
             self.logger.warning("MediaPipe or OpenCV not installed. Skipping face detection.")
             return None
@@ -246,8 +249,9 @@ class VideoClipper:
         start_frame = int(start_time * fps)
         total_frames = int(duration * fps)
         
-        # Limit sampling to avoid performance hit (max 10 samples per clip)
-        step = max(int(fps), total_frames // 10) 
+        # Limit sampling to avoid performance hit (max 30 samples per clip to improve precision)
+        # Sample every 0.2 seconds (5 FPS analysis)
+        step = max(1, int(fps * 0.2))
         
         face_centers = []
         
@@ -275,8 +279,9 @@ class VideoClipper:
         if not face_centers:
             return None
 
-        # Return average center X (relative)
-        return sum(face_centers) / len(face_centers)
+        # Use Median to be robust against outliers (sudden movements)
+        import statistics
+        return statistics.median(face_centers)
 
     def _get_crop_filter(self, video_path: str, stream, start_time: float = 0, duration: float = 0):
         """Get crop filter based on Smart Face Tracking or center crop logic"""

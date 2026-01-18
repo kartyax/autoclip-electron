@@ -89,11 +89,13 @@ class Router {
       if (window.uiController) {
         // General UI init
         window.uiController.updateUI();
-        window.uiController.initSidebar(); // Re-attach toggle and state
 
         // Page specific init
         if (page === "new-project") {
-          window.uiController.initNewProjectPage();
+          // Delay to ensure DOM is fully rendered
+          setTimeout(() => {
+            if (window.uiController) window.uiController.initNewProjectPage();
+          }, 100);
         }
         if (page === "history") {
           window.uiController.updateHistoryPage();
@@ -118,11 +120,18 @@ class Router {
         // Bind CTA on empty page and dashboard empty state
         this.bindPageSpecificEvents(page);
         
-        // Apply language translation to newly loaded page
-        const currentLang = localStorage.getItem('language') || 'en';
-        if (window.uiController && window.uiController.setLanguage) {
-          setTimeout(() => window.uiController.setLanguage(currentLang), 50);
-        }
+        // Re-initialize sidebar AFTER everything else is ready
+        setTimeout(() => {
+          if (window.uiController) {
+            window.uiController.initSidebar();
+            
+            // Apply language translation AFTER sidebar is ready
+            const currentLang = localStorage.getItem('language') || 'en';
+            if (window.uiController.setLanguage) {
+              window.uiController.setLanguage(currentLang);
+            }
+          }
+        }, 150);
       }
 
     } catch (error) {

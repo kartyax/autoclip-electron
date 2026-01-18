@@ -447,30 +447,6 @@ input[type="range"]::-webkit-slider-runnable-track {
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
 }
 
-.sidebar.collapsed {
-    width: 50px;
-}
-
-/* Sidebar Toggle Button */
-.sidebar-toggle {
-    position: absolute;
-    bottom: 20px;
-    left: 50%; 
-    transform: translateX(-50%);
-    width: 28px;
-    height: 28px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 6px;
-    color: #9ca3af;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 50;
-    transition: all 0.2s;
-}
-
 /* Nav Item Base Transition */
 .nav-item {
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
