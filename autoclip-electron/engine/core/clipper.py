@@ -15,14 +15,24 @@ class VideoClipper:
         self.output_dir.mkdir(exist_ok=True)
         self.config = config or {}
         self.logger = StructuredLogger().get_logger()
-        self.project_name = "Untitled"  # Default project name
-        self.enable_crop = self.config.get('enable_crop', True)  # Enable crop by default
-
-        # Crop settings
-        self.crop_config = self.config.get('crop', {})
-        self.aspect_ratio = self.crop_config.get('aspect_ratio', '16:9')
-        self.target_width = self.crop_config.get('target_width', 1920)
-        self.target_height = self.crop_config.get('target_height', 1080)
+        self.project_name = "Untitled"
+        self.enable_crop = self.config.get('enable_crop', True)
+        
+        # Determine aspect ratio and target resolution
+        self.aspect_ratio_str = self.config.get('aspect', "9:16")
+        
+        if self.aspect_ratio_str == "1:1":
+            self.target_width = 1080
+            self.target_height = 1080
+            self.target_ratio_val = 1.0
+        elif self.aspect_ratio_str == "16:9":
+            self.target_width = 1920
+            self.target_height = 1080
+            self.target_ratio_val = 16/9
+        else: # Default 9:16
+            self.target_width = 1080
+            self.target_height = 1920
+            self.target_ratio_val = 9/16
 
         # Subtitle settings
         from .subtitle import SubtitleGenerator
@@ -72,7 +82,7 @@ class VideoClipper:
         clip_path = self.output_dir / clip_filename
 
         try:
-            ProgressEmitter.emit_progress("cropping", 0, aspect=self.aspect_ratio)
+            ProgressEmitter.emit_progress("cropping", 0, aspect=self.aspect_ratio_str)
 
             # Create temporary clip path for initial processing
             temp_clip_path = self.output_dir / f"temp_{clip_filename}"
@@ -98,7 +108,7 @@ class VideoClipper:
                 ProgressEmitter.emit_error(f"Failed to create clip {clip_number}")
                 return None
 
-            ProgressEmitter.emit_progress("cropping", 100, aspect=self.aspect_ratio)
+            ProgressEmitter.emit_progress("cropping", 100, aspect=self.aspect_ratio_str)
             self.logger.info(f"Created clip: {clip_filename}")
 
             # Handle subtitles if transcription is provided
@@ -148,8 +158,8 @@ class VideoClipper:
             # Input stream
             stream = ffmpeg.input(str(video_path), ss=start_time, t=duration)
 
-            # Apply crop filter for 16:9
-            crop_filter = self._get_crop_filter(str(video_path), stream)
+            # Apply crop filter (with Smart Face Tracking)
+            crop_filter = self._get_crop_filter(str(video_path), stream, start_time, duration)
 
             # Chain scale and pad filters in the complex filtergraph (not as simple vf)
             # This avoids the "simple and complex filtering cannot be used together" error
@@ -210,32 +220,119 @@ class VideoClipper:
             self.logger.error(f"Fallback clip creation failed: {error_msg}")
             return False
 
-    def _get_crop_filter(self, video_path: str, stream):
-        """Get crop filter based on face detection or center crop"""
-        # For now, use center crop. Face-based cropping would require face detection integration
-        # This is a simplified implementation - center crop to 16:9
+    def _detect_faces(self, video_path: str, start_time: float, duration: float) -> Optional[int]:
+        """
+        Detect face center X position in the video segment using MediaPipe.
+        Returns the average X position of the main face, or None if no face detected.
+        """
+        try:
+            import cv2
+            import mediapipe as mp
+            import numpy as np
+        except ImportError:
+            self.logger.warning("MediaPipe or OpenCV not installed. Skipping face detection.")
+            return None
 
-        # Get video info to calculate crop - use video_path, not stream!
+        # Initialize MediaPipe Face Detection
+        mp_face_detection = mp.solutions.face_detection
+        face_detection = mp_face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5)
+
+        cap = cv2.VideoCapture(video_path)
+        if not cap.isOpened():
+            return None
+
+        # Sample frames (every 1 second)
+        fps = cap.get(cv2.CAP_PROP_FPS) or 30
+        start_frame = int(start_time * fps)
+        total_frames = int(duration * fps)
+        
+        # Limit sampling to avoid performance hit (max 10 samples per clip)
+        step = max(int(fps), total_frames // 10) 
+        
+        face_centers = []
+        
+        for frame_idx in range(start_frame, start_frame + total_frames, step):
+            cap.set(cv2.CAP_PROP_POS_FRAMES, frame_idx)
+            success, image = cap.read()
+            if not success:
+                continue
+
+            image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            results = face_detection.process(image_rgb)
+
+            if results.detections:
+                # Assume the biggest face is the main speaker
+                main_face = max(results.detections, key=lambda d: d.location_data.relative_bounding_box.width * d.location_data.relative_bounding_box.height)
+                bbox = main_face.location_data.relative_bounding_box
+                
+                # Calculate center X (relative 0.0-1.0)
+                center_x = bbox.xmin + (bbox.width / 2)
+                face_centers.append(center_x)
+
+        cap.release()
+        face_detection.close()
+
+        if not face_centers:
+            return None
+
+        # Return average center X (relative)
+        return sum(face_centers) / len(face_centers)
+
+    def _get_crop_filter(self, video_path: str, stream, start_time: float = 0, duration: float = 0):
+        """Get crop filter based on Smart Face Tracking or center crop logic"""
+        # Get video info to calculate crop
         probe = ffmpeg.probe(video_path)
         video_stream = next(s for s in probe['streams'] if s['codec_type'] == 'video')
         width = int(video_stream['width'])
         height = int(video_stream['height'])
 
-        # Calculate 16:9 crop dimensions
-        target_ratio = 16/9
+        # Calculate crop dimensions based on target ratio
         current_ratio = width / height
 
-        if current_ratio > target_ratio:
-            # Video is wider, crop width
-            crop_width = int(height * target_ratio)
+        # Logic to maximize crop area while maintaining aspect ratio
+        if current_ratio > self.target_ratio_val:
+            # Video is wider than target, crop width (height is limiting factor)
             crop_height = height
+            crop_width = int(height * self.target_ratio_val)
         else:
-            # Video is taller, crop height
+            # Video is taller than target, crop height (width is limiting factor)
             crop_width = width
-            crop_height = int(width / target_ratio)
+            crop_height = int(width / self.target_ratio_val)
+            
+        # Ensure dimensions are even
+        if crop_width % 2 != 0: crop_width -= 1
+        if crop_height % 2 != 0: crop_height -= 1
 
-        # Center crop coordinates
-        x = (width - crop_width) // 2
+        # --- SMART CROP LOGIC ---
+        
+        # Default: Center Crop
+        center_x_pixel = width // 2
+        
+        # Only perform face tracking if we are cropping horizontally (Wider -> Narrower)
+        # and checking if duration > 0 is valid
+        if current_ratio > self.target_ratio_val and duration > 0:
+            ProgressEmitter.emit_progress("detecting_faces", 0)
+            self.logger.info("Running Smart Face Detection for optimal crop...")
+            
+            face_x_rel = self._detect_faces(video_path, start_time, duration)
+            
+            if face_x_rel is not None:
+                self.logger.info(f"Face detected at relative X: {face_x_rel:.2f}")
+                center_x_pixel = int(face_x_rel * width)
+            else:
+                 self.logger.info("No face detected, falling back to Center Crop")
+            
+            ProgressEmitter.emit_progress("detecting_faces", 100)
+
+        # Calculate coordinates ensuring crop stays within bounds
+        x = center_x_pixel - (crop_width // 2)
+        
+        # Clamp X to be within video boundaries
+        x = max(0, min(x, width - crop_width))
+        
+        # Y is always centered (height is full or crop height centered)
         y = (height - crop_height) // 2
+        
+        self.logger.info(f"Cropping video: {width}x{height} -> {crop_width}x{crop_height} at ({x},{y}) (Aspect: {self.aspect_ratio_str})")
 
         return stream.crop(x, y, crop_width, crop_height)

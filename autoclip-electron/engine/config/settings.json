@@ -39,7 +39,7 @@
     "max_faces": 1
   },
   "crop": {
-    "aspect_ratio": "16:9",
+    "aspect_ratio": "9:16",
     "target_width": 1920,
     "target_height": 1080,
     "face_center_crop": true
@@ -71,6 +71,6 @@
     "level": "INFO",
     "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
   },
-  "project_name": "trading",
+  "project_name": "mensrea",
   "enable_crop": true
 }

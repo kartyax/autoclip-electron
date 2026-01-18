@@ -46,12 +46,14 @@ class Transcriber:
 
         try:
             # Faster-Whisper API returns generator
+            # Enable word_timestamps for karaoke-style subtitles
             segments_generator, info = self.model.transcribe(
                 str(audio_file),
                 language=None,  # Auto-detect
                 task="transcribe",
                 beam_size=5,
-                vad_filter=True  # Voice Activity Detection for better accuracy
+                vad_filter=True,  # Voice Activity Detection for better accuracy
+                word_timestamps=True  # Enable word-level timing for karaoke
             )
 
             # Convert generator to list (needed for compatibility)
@@ -68,12 +70,25 @@ class Transcriber:
             }
 
             for segment in segments_list:
-                result['segments'].append({
+                seg_data = {
                     'start': segment.start,
                     'end': segment.end,
                     'text': segment.text,
-                    'confidence': segment.avg_logprob if hasattr(segment, 'avg_logprob') else 0.0
-                })
+                    'confidence': segment.avg_logprob if hasattr(segment, 'avg_logprob') else 0.0,
+                    'words': []  # Word-level data for karaoke
+                }
+                
+                # Extract word-level timestamps if available
+                if hasattr(segment, 'words') and segment.words:
+                    for word in segment.words:
+                        seg_data['words'].append({
+                            'word': word.word,
+                            'start': word.start,
+                            'end': word.end,
+                            'probability': word.probability if hasattr(word, 'probability') else 1.0
+                        })
+                
+                result['segments'].append(seg_data)
 
             ProgressEmitter.emit_progress("transcribing", 100,
                                          segments=len(result['segments']),

@@ -1,5 +1,7 @@
 yt-dlp>=2023.0.0
 faster-whisper>=0.10.0
+mediapipe>=0.10.9
+opencv-python>=4.8.0
 ffmpeg-python>=0.2.0
 librosa>=0.10.0
 numpy>=1.21.0

@@ -29,7 +29,7 @@ class SubtitleGenerator:
 
     def generate_subtitles_for_clip(self, transcription_segments: List[Dict],
                                   clip_start: float, clip_end: float) -> List[Dict]:
-        """Generate subtitle entries for a specific clip time range"""
+        """Generate subtitle entries for a specific clip time range with word-level data"""
         # Filter segments within clip time range
         clip_segments = [
             seg for seg in transcription_segments
@@ -40,32 +40,42 @@ class SubtitleGenerator:
             return []
 
         subtitles = []
-        current_time = clip_start
 
         for segment in clip_segments:
-            # Split segment into subtitle phrases
-            phrases = self._split_into_phrases(segment)
+            seg_start = segment['start']
+            seg_end = segment['end']
+            
+            # Adjust timing relative to clip start (so 0 = start of clip)
+            adjusted_start = max(seg_start - clip_start, 0)
+            adjusted_end = min(seg_end - clip_start, clip_end - clip_start)
+            
+            if adjusted_end - adjusted_start < 0.3:  # Skip too short
+                continue
 
-            for phrase_text, phrase_start, phrase_end in phrases:
-                # Adjust timing to clip range
-                adjusted_start = max(phrase_start, clip_start)
-                adjusted_end = min(phrase_end, clip_end)
+            # Create subtitle entry
+            subtitle = {
+                'text': segment['text'].strip(),
+                'start': adjusted_start,
+                'end': adjusted_end,
+                'is_highlight': self._is_highlight_text(segment['text']),
+                'words': []  # Word-level data for karaoke
+            }
+            
+            # Include word-level data if available (adjusted to clip timing)
+            if segment.get('words'):
+                for word in segment['words']:
+                    word_start = max(word['start'] - clip_start, 0)
+                    word_end = min(word['end'] - clip_start, clip_end - clip_start)
+                    
+                    # Only include words within clip range
+                    if word_start < adjusted_end and word_end > adjusted_start:
+                        subtitle['words'].append({
+                            'word': word['word'],
+                            'start': word_start,
+                            'end': word_end
+                        })
 
-                if adjusted_end - adjusted_start < 0.5:  # Skip too short
-                    continue
-
-                # Create subtitle entry
-                subtitle = {
-                    'text': phrase_text,
-                    'start': adjusted_start,
-                    'end': adjusted_end,
-                    'is_highlight': self._is_highlight_text(phrase_text)
-                }
-
-                subtitles.append(subtitle)
-
-        # Merge overlapping or too close subtitles
-        subtitles = self._merge_subtitles(subtitles)
+            subtitles.append(subtitle)
 
         return subtitles
 
@@ -250,22 +260,52 @@ class SubtitleGenerator:
                 # No subtitles, just copy video
                 stream = ffmpeg.input(input_video)
                 stream = ffmpeg.output(stream, output_video, vcodec='libx264', acodec='aac')
-                ffmpeg.run(stream, overwrite_output=True, quiet=True)
+                ffmpeg.run(stream, overwrite_output=True)
                 return True
 
-            # Generate SRT file for clip
-            srt_path = self.generate_clip_subtitle_file(subtitles, output_video)
+            # Check if we have word-level data for karaoke
+            has_words = any(sub.get('words') for sub in subtitles)
+            
+            if has_words:
+                # Generate Karaoke ASS file
+                sub_path = self.generate_karaoke_ass(subtitles, output_video)
+                self.logger.info("Using karaoke-style ASS subtitles")
+            else:
+                # Fallback to SRT
+                sub_path = self.generate_clip_subtitle_file(subtitles, output_video)
+                self.logger.info("Using standard SRT subtitles (no word data)")
+            
+            # Escape path for FFmpeg
+            sub_path_escaped = str(sub_path).replace('\\', '/').replace(':', '\\:')
+            
+            self.logger.info(f"Burning subtitles from: {sub_path_escaped}")
 
             ProgressEmitter.emit_progress("subtitles", 0, style=self.style)
 
             stream = ffmpeg.input(input_video)
-
-            # Apply subtitles filter with TikTok-style force_style
-            vf = f"subtitles={srt_path}:force_style='Fontsize=24,Alignment=2,Outline=2'"
+            
+            # Use ass filter for ASS files, subtitles for SRT
+            if str(sub_path).endswith('.ass'):
+                vf = f"ass='{sub_path_escaped}'"
+            else:
+                style = (
+                    "Fontname=Arial Black,"
+                    "Fontsize=22,"
+                    "PrimaryColour=&H00FFFFFF,"
+                    "OutlineColour=&H00000000,"
+                    "BorderStyle=1,"
+                    "Outline=3,"
+                    "Shadow=0,"
+                    "Bold=-1,"
+                    "Alignment=2,"
+                    "MarginV=50"
+                )
+                vf = f"subtitles='{sub_path_escaped}':force_style='{style}'"
 
             stream = ffmpeg.output(stream, output_video, vf=vf, vcodec='libx264', acodec='aac')
 
-            ffmpeg.run(stream, overwrite_output=True, quiet=True)
+            # Run with capture_stderr to see errors if it fails
+            ffmpeg.run(stream, overwrite_output=True, capture_stderr=True)
 
             ProgressEmitter.emit_progress("subtitles", 100, style=self.style)
 
@@ -273,7 +313,101 @@ class SubtitleGenerator:
             return True
 
         except ffmpeg.Error as e:
-            error_msg = f"Subtitle burning failed: {e.stderr.decode()}" if e.stderr else str(e)
-            ProgressEmitter.emit_error(error_msg)
-            self.logger.error(error_msg)
+            error_msg = e.stderr.decode() if e.stderr else str(e)
+            short_err = "\n".join(error_msg.splitlines()[-10:])
+            
+            self.logger.error(f"Subtitle burning failed: {short_err}")
+            ProgressEmitter.emit_error(f"Subtitle Error: {short_err}")
+            
+            # Fallback: Copy without subtitles
+            try:
+                self.logger.warning("Attempting fallback: Save without subtitles")
+                stream = ffmpeg.input(input_video)
+                stream = ffmpeg.output(stream, output_video, vcodec='libx264', acodec='aac')
+                ffmpeg.run(stream, overwrite_output=True)
+            except:
+                pass
+                
             return False
+
+    def generate_karaoke_ass(self, subtitles: List[Dict], output_video: str) -> str:
+        """Generate ASS file with word-pop animation style"""
+        ass_path = Path(output_video).with_suffix('.ass')
+        
+        # ASS Header with styles for word pop
+        # Using standard resolution that scales
+        header = """[Script Info]
+Title: AutoClip Word Pop Subtitles
+ScriptType: v4.00+
+PlayResX: 384
+PlayResY: 288
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial Black,22,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,25,1
+Style: Pop,Arial Black,22,&H0000FFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,25,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+        
+        events = []
+        
+        for sub in subtitles:
+            words = sub.get('words', [])
+            
+            if words:
+                # Build cumulative word display with pop effect
+                accumulated_text = ""
+                
+                for i, word in enumerate(words):
+                    word_text = word['word'].strip()
+                    if self.uppercase:
+                        word_text = word_text.upper()
+                    
+                    word_start = word['start']
+                    word_end = sub['end']  # Word stays until end of subtitle
+                    
+                    start_time = self._format_ass_time(word_start)
+                    end_time = self._format_ass_time(word_end)
+                    
+                    # Add previous words (static, no animation) + new word with pop
+                    if accumulated_text:
+                        # Previous words shown normally
+                        static_text = accumulated_text.strip()
+                        # New word with pop animation (scale up then down)
+                        pop_effect = r"{\t(0,80,\fscx130\fscy130)\t(80,150,\fscx100\fscy100)}"
+                        new_word = f"{pop_effect}{word_text}"
+                        full_line = f"{static_text} {new_word}"
+                    else:
+                        # First word with pop
+                        pop_effect = r"{\t(0,80,\fscx130\fscy130)\t(80,150,\fscx100\fscy100)}"
+                        full_line = f"{pop_effect}{word_text}"
+                    
+                    events.append(f"Dialogue: 0,{start_time},{end_time},Default,,0,0,0,,{full_line}")
+                    
+                    # Accumulate for next iteration
+                    accumulated_text += word_text + " "
+                    
+            else:
+                # No word data, show full text with fade
+                text = sub['text'].upper() if self.uppercase else sub['text']
+                start_time = self._format_ass_time(sub['start'])
+                end_time = self._format_ass_time(sub['end'])
+                fade_effect = r"{\fad(150,0)}"
+                events.append(f"Dialogue: 0,{start_time},{end_time},Default,,0,0,0,,{fade_effect}{text}")
+        
+        with open(ass_path, 'w', encoding='utf-8') as f:
+            f.write(header)
+            f.write('\n'.join(events))
+        
+        return str(ass_path)
+    
+    def _format_ass_time(self, seconds: float) -> str:
+        """Format seconds to ASS timestamp format (H:MM:SS.cc)"""
+        hours = int(seconds // 3600)
+        minutes = int((seconds % 3600) // 60)
+        secs = int(seconds % 60)
+        centisecs = int((seconds % 1) * 100)
+        return f"{hours}:{minutes:02d}:{secs:02d}.{centisecs:02d}"

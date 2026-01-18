@@ -217,15 +217,15 @@
 
               <!-- Toggles -->
               <div class="space-y-4">
-                <div class="flex items-center justify-between">
-                  <div class="flex flex-col">
-                    <span class="text-sm text-gray-300">Crop to 16:9</span>
-                    <span class="text-xs text-gray-500">Scale and crop video to 1920x1080 (slower)</span>
-                  </div>
-                  <label class="toggle-checkbox-label">
-                    <input type="checkbox" id="enable-crop" class="toggle-checkbox" checked />
-                  </label>
-                </div>
+              <!-- Aspect Ratio -->
+              <div>
+                <label class="block text-sm font-medium mb-2 text-gray-400">Aspect Ratio</label>
+                <select id="aspect-ratio">
+                  <option value="9:16" selected>9:16 (Vertical / TikTok / Shorts)</option>
+                  <option value="1:1">1:1 (Square / Instagram)</option>
+                  <option value="16:9">16:9 (Landscape / YouTube)</option>
+                </select>
+              </div>
                 <div class="flex items-center justify-between opacity-50">
                   <div class="flex flex-col">
                     <span class="text-sm text-gray-300">Enhance Resolution</span>

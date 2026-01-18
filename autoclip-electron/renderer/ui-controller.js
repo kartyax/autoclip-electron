@@ -22,6 +22,8 @@ class UIController {
 
     // Load Projects from Storage
     this.jobs = this.loadProjects();
+    this.activeProjectId = null;
+    this.pendingQueue = []; // Queue for jobs waiting to run
 
     // Bind events from Python engine (IPC)
     if (!this.listenersAttached) {
@@ -242,6 +244,22 @@ class UIController {
 
     // Show error alert
     alert(`Error: ${data.message}\n\nCheck Logs page for details.`);
+
+    // --- QUEUE HANDLING ON ERROR ---
+    // Even if one fails, we should continue the queue
+    if (this.pendingQueue.length > 0) {
+        // Short delay to avoid loop if instant fail
+        setTimeout(async () => {
+            console.log("[UI] Previous job failed. Starting next job from queue...");
+            const nextJob = this.pendingQueue.shift(); 
+            this.activeProjectId = nextJob.project.id;
+            this.updateProjectStatus(this.activeProjectId, 'processing');
+            await window.electronAPI.startEngine(nextJob.payload);
+             if (window.router) window.router.navigate('dashboard.html');
+        }, 2000);
+    } else {
+        this.activeProjectId = null;
+    }
   }
 
   handleEngineClip(data) {
@@ -276,7 +294,7 @@ class UIController {
     }
   }
 
-  handleEngineComplete(data) {
+  async handleEngineComplete(data) {
     // Update State
     window.appState.isProcessing = false;
     window.appState.currentJob = null;
@@ -284,16 +302,42 @@ class UIController {
     // Update Persistent Project Status
     if (this.activeProjectId) {
       this.updateProjectStatus(this.activeProjectId, 'completed');
-      this.activeProjectId = null; // Clear active reference
+      
+      // Keep ID temporarily for transitions unless we switch
+      // this.activeProjectId = null; 
     }
 
     if (data.result && data.result.clips) {
       // Refresh clips from final result if available
-      // logic: map result clips to state
     }
 
-    // UI Action: save clips -> navigate -> clips
-    if (window.router) window.router.navigate('clips');
+    // --- QUEUE HANDLING ---
+    if (this.pendingQueue.length > 0) {
+        console.log("[UI] Job finished. Starting next job from queue...");
+        const nextJob = this.pendingQueue.shift(); // Get next
+        
+        // Reset state for next job
+        this.activeProjectId = nextJob.project.id;
+        
+        // Update status
+        this.updateProjectStatus(this.activeProjectId, 'processing');
+        
+        // Start Engine
+        await window.electronAPI.startEngine(nextJob.payload);
+        
+        // Notify
+        // alert(`Starting next project: ${nextJob.project.name}`); // Maybe too intrusive?
+        return; // Don't navigate to clips yet, waiting for next job? 
+        // Actually, user might want to see clips of A while B is running.
+        // But dashboard shows B running.
+        // Let's navigate to dashboard to show B running.
+        if (window.router) window.router.navigate('dashboard.html');
+    } else {
+        this.activeProjectId = null;
+        // All done
+        if (window.router) window.router.navigate('clips');
+    }
+    
     this.updateUI();
   }
 
@@ -496,6 +540,36 @@ class UIController {
               </div>
           </div>
         `;
+
+    // --- RENDER PENDING QUEUE ---
+    if (this.pendingQueue && this.pendingQueue.length > 0) {
+        const pendingHtml = this.pendingQueue.map((item, index) => `
+            <div class="bg-gray-800/50 rounded-xl p-4 border border-gray-700/50 mt-3 relative overflow-hidden group">
+               <div class="absolute left-0 top-0 bottom-0 w-1 bg-yellow-500/50"></div>
+               <div class="flex items-center justify-between">
+                   <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded bg-gray-700 flex items-center justify-center text-gray-400 font-bold text-xs">
+                             ${index + 1}
+                        </div>
+                        <div>
+                             <div class="text-sm font-medium text-gray-300">${item.project.name}</div>
+                             <div class="text-xs text-gray-500">${item.payload.input}</div>
+                        </div>
+                   </div>
+                   <div class="flex items-center gap-3">
+                        <span class="text-xs px-2 py-1 rounded bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 font-medium">WAITING</span>
+                   </div>
+               </div>
+            </div>
+        `).join('');
+
+        queueContainer.innerHTML += `
+            <div class="mt-6 mb-2">
+                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest pl-1">Up Next (${this.pendingQueue.length})</h3>
+            </div>
+            ${pendingHtml}
+        `;
+    }
 
     console.log("[UI] Queue HTML rendered successfully");
   }
@@ -713,15 +787,20 @@ class UIController {
     const projectNameInput = document.getElementById('project-name');
     const projectName = projectNameInput ? projectNameInput.value.trim() : "Untitled Project";
 
-    // Crop Toggle
-    const enableCropCheckbox = document.getElementById('enable-crop');
-    const enableCrop = enableCropCheckbox ? enableCropCheckbox.checked : true;
-    console.log('[DEBUG] Enable Crop Checkbox:', enableCrop); // Debug
+    // Aspect Ratio
+    const aspectSelect = document.getElementById('aspect-ratio');
+    // Default to 9:16 if not found
+    const aspect = aspectSelect ? aspectSelect.value : '9:16';
+    
+    // Enable crop is true unless aspect is 16:9 (original/landscape)
+    const enableCrop = aspect !== '16:9';
+
+    console.log('[DEBUG] Aspect Ratio:', aspect);
+    console.log('[DEBUG] Enable Crop:', enableCrop);
 
     // Quality Preset
     const qualitySelect = document.getElementById('quality-preset');
     const qualityPreset = qualitySelect ? qualitySelect.value : 'balanced';
-    console.log('[DEBUG] Quality Preset:', qualityPreset); // Debug
 
     // 1. Create Project Record immediately
     const newProject = this.createProject({
@@ -738,30 +817,45 @@ class UIController {
       maxClips: parseInt(maxClips),
       clipDuration: parseInt(duration),
       projectName: projectName || "Untitled", // Send project name to engine
-      enableCrop: enableCrop, // Send crop toggle to engine
+      enableCrop: enableCrop, // Send crop toggle to engine based on aspect
+      aspect: aspect, // Send aspect ratio to engine
       quality: qualityPreset, // Send quality preset to engine
-      // Defaults for now
-      aspect: "16:9",
       subtitle: "tiktok",
       projectId: newProject.id
     };
 
     console.log('[DEBUG] Payload to engine:', payload); // Debug
 
+    if (window.appState.isProcessing) {
+        // Add to Pending Queue
+        console.log("[UI] Engine is busy. Adding to pending queue.");
+        this.pendingQueue.push({
+            project: newProject,
+            payload: payload
+        });
+        
+        // Update project status visually to pending
+        newProject.status = 'pending';
+        this.saveProjects();
+        alert(`Project "${projectName}" added to queue! It will start automatically.`);
+        
+        // Go back to Dashboard
+        window.router.navigate('dashboard.html');
+        return;
+    }
+
+    // Start immediately
+    this.activeProjectId = newProject.id;
+    
+    // Update local job status
+    const jobIndex = this.jobs.findIndex(j => j.id === newProject.id);
+    if (jobIndex !== -1) {
+        this.jobs[jobIndex].status = 'processing';
+        this.saveProjects();
+    }
+
     // Call Engine
     await window.electronAPI.startEngine(payload);
-    // State update happens via IPC event 'started' (engine-state), 
-    // BUT for immediate UI feedback we can set it here too or wait for event.
-    // Requirement says: "Update state: appState.hasRunOnce = true..."
-    // Best to wait for IPC acknowledgement? 
-    // User prompt: "Update state: ... Auto navigate -> queue.html"
-    // I'll do it here to ensure snappiness.
-
-    /* 
-       NOTE: Real implementation usually waits for success return of startEngine 
-       before navigating, OR waits for the 'started' event.
-       I will rely on the 'started' IPC event handler implemented above to do the nav.
-    */
   }
 
   async stopEngine() {
