@@ -330,7 +330,142 @@ ipcMain.handle("update-app-state", async (event, state) => {
   return appState;
 });
 
+// Show item in folder (Finder/Explorer)
+ipcMain.handle("show-item-in-folder", async (event, filePath) => {
+  const { shell } = require("electron");
+  shell.showItemInFolder(filePath);
+  return true;
+});
+
+// Delete file
+ipcMain.handle("delete-file", async (event, filePath) => {
+  const fs = require("fs");
+  try {
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+      return { success: true };
+    }
+    return { success: false, error: "File not found" };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+// Copy Files (Export)
+ipcMain.handle("copy-files", async (event, { files, destination }) => {
+  const fs = require('fs');
+  const path = require('path');
+  try {
+    let count = 0;
+    for (const file of files) {
+      if (fs.existsSync(file)) {
+          const fileName = path.basename(file);
+          const destPath = path.join(destination, fileName);
+          fs.copyFileSync(file, destPath);
+          count++;
+      }
+    }
+    return { success: true, count };
+  } catch(e) {
+    console.error("Copy error:", e);
+    return { success: false, error: e.message };
+  }
+});
+
+// Open External URL
+ipcMain.handle("open-external", async (event, url) => {
+  const { shell } = require("electron");
+  await shell.openExternal(url);
+  return true;
+});
+
 // Helper Functions
+
+// --- Database / History Handlers ---
+const DB_PATH = path.join(app.getPath('userData'), 'history.json');
+
+// Initialize DB if not exists
+if (!fs.existsSync(DB_PATH)) {
+  fs.writeFileSync(DB_PATH, JSON.stringify([], null, 2));
+}
+
+// Helper to save history
+function addToHistory(jobData) {
+    try {
+        let history = [];
+        if (fs.existsSync(DB_PATH)) {
+            history = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
+        }
+        
+        // Check if item details are robust enough
+        const newItem = {
+            id: Date.now().toString(),
+            date: new Date().toISOString(),
+            status: "Success",
+            ...jobData
+        };
+        
+        history.unshift(newItem);
+        // Limit to 50 items
+        if (history.length > 50) history = history.slice(0, 50);
+        
+        fs.writeFileSync(DB_PATH, JSON.stringify(history, null, 2));
+        console.log("History saved:", newItem.id);
+        return true;
+    } catch (e) {
+        console.error("Error saving history:", e);
+        return false;
+    }
+}
+
+// IPC Handlers for History & Clips
+ipcMain.handle('get-history', async () => {
+    try {
+        if (fs.existsSync(DB_PATH)) {
+            const data = fs.readFileSync(DB_PATH, 'utf-8');
+            return JSON.parse(data);
+        }
+        return [];
+    } catch(e) {
+        console.error("Error reading history:", e);
+        return [];
+    }
+});
+
+ipcMain.handle('get-clips', async () => {
+    const outputDir = path.join(__dirname, 'engine', 'output');
+    try {
+        // Ensure dir exists
+        if (!fs.existsSync(outputDir)) {
+             // Try absolute path if relative failed or creates it
+             // Assume engine/output is relative to main.js as per project structure
+        }
+        
+        if (!fs.existsSync(outputDir)) return [];
+        
+        const files = fs.readdirSync(outputDir);
+        // Filter videos only
+        const videos = files.filter(f => /\.(mp4|avi|mov|mkv)$/i.test(f));
+        
+        const clips = videos.map(file => {
+            const filePath = path.join(outputDir, file);
+            const stats = fs.statSync(filePath);
+            return {
+                name: file,
+                path: filePath,
+                size: stats.size,
+                date: stats.mtime
+            };
+        });
+        
+        // Sort newest first
+        return clips.sort((a, b) => b.date - a.date);
+    } catch(e) {
+        console.error("Error getting clips:", e);
+        return [];
+    }
+});
+
 
 function handlePythonEvent(event) {
   console.log("Python event:", event);
@@ -357,7 +492,6 @@ function handlePythonEvent(event) {
       break;
 
     case "subtitle":
-      // Subtitle added to clip
       if (event.clip && event.clip !== "global") {
         const clip = appState.clips.find((c) => c.file === event.clip);
         if (clip) {
@@ -367,7 +501,6 @@ function handlePythonEvent(event) {
       break;
 
     case "log":
-      // Log message from engine
       const logLevel = event.level || "INFO";
       appState.logs.push({
         timestamp: new Date().toISOString(),
@@ -382,7 +515,6 @@ function handlePythonEvent(event) {
       break;
 
     case "error":
-      // Error from engine
       appState.logs.push({
         timestamp: new Date().toISOString(),
         message: event.message,
@@ -392,7 +524,6 @@ function handlePythonEvent(event) {
       break;
 
     case "state":
-      // State change from engine
       if (event.status === "started") {
         appState.startTime = Date.now();
       } else if (event.status === "completed") {
@@ -407,6 +538,7 @@ function handlePythonEvent(event) {
       appState.currentJob = null;
       appState.status = "completed";
 
+      let generatedClips = [];
       if (event.result && event.result.clips) {
         // Update clips from final result
         appState.clips = event.result.clips.map((clipPath) => ({
@@ -414,7 +546,20 @@ function handlePythonEvent(event) {
           duration: 0,
           subtitled: true,
         }));
+        generatedClips = appState.clips;
       }
+      
+      // SAVE TO HISTORY
+      // Try to determine input name from logs or appState if not directly in event
+      // Assuming 'input' was passed in payload at start-engine and maybe stored?
+      // For now we use generic name or extract from result if available.
+      addToHistory({
+          type: "Video Processing",
+          outputCount: generatedClips.length,
+          outputFiles: generatedClips.map(c => c.file),
+          duration: calculateElapsed(appState.startTime)
+      });
+      
       break;
   }
 

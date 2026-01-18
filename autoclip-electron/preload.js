@@ -13,6 +13,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // File system operations
   selectFile: () => ipcRenderer.invoke("select-file"),
   selectFolder: () => ipcRenderer.invoke("select-folder"),
+  showItemInFolder: (path) => ipcRenderer.invoke("show-item-in-folder", path),
+  showItemInFolder: (path) => ipcRenderer.invoke("show-item-in-folder", path),
+  deleteFile: (path) => ipcRenderer.invoke("delete-file", path),
+  copyFiles: (data) => ipcRenderer.invoke("copy-files", data),
+  openExternal: (url) => ipcRenderer.invoke("open-external", url),
 
   // Receive events from Python backend
   onEvent: (callback) => {
@@ -29,6 +34,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   // Update app state
   updateAppState: (state) => ipcRenderer.invoke("update-app-state", state),
+
+  // Data persistence
+  getHistory: () => ipcRenderer.invoke("get-history"),
+  getClips: () => ipcRenderer.invoke("get-clips"),
 });
 
 // Log that preload script loaded

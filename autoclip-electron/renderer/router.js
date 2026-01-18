@@ -89,14 +89,40 @@ class Router {
       if (window.uiController) {
         // General UI init
         window.uiController.updateUI();
+        window.uiController.initSidebar(); // Re-attach toggle and state
 
         // Page specific init
         if (page === "new-project") {
           window.uiController.initNewProjectPage();
         }
+        if (page === "history") {
+          window.uiController.updateHistoryPage();
+          // Trigger refresh to ensure latest data
+          if(window.uiController.refreshData) window.uiController.refreshData();
+        }
+        if (page === "analytics") {
+          window.uiController.updateAnalyticsPage();
+        }
+        if (page === "clips") {
+          window.uiController.updateClipsPage();
+          if(window.uiController.refreshData) window.uiController.refreshData();
+        }
+        if (page === "export") {
+          window.uiController.updateExportPage();
+          if(window.uiController.refreshData) window.uiController.refreshData();
+        }
+        if (page === "settings") {
+          window.uiController.updateSettingsPage();
+        }
 
         // Bind CTA on empty page and dashboard empty state
         this.bindPageSpecificEvents(page);
+        
+        // Apply language translation to newly loaded page
+        const currentLang = localStorage.getItem('language') || 'en';
+        if (window.uiController && window.uiController.setLanguage) {
+          setTimeout(() => window.uiController.setLanguage(currentLang), 50);
+        }
       }
 
     } catch (error) {
@@ -142,6 +168,10 @@ class Router {
         case "Logs": return "logs";
         case "Clips": return "clips";
         case "Settings": return "settings";
+        case "Analytics": return "analytics";
+        case "History": return "history";
+        case "Export": return "export";
+        case "Help": return "help";
       }
     }
     return null;

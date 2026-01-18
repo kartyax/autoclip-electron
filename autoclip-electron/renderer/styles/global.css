@@ -10,18 +10,52 @@ html {
     box-sizing: border-box;
 }
 
+:root {
+    --app-bg: #0F1115;
+    --app-text: white;
+    --card-bg: rgba(255, 255, 255, 0.04);
+    --border-color: rgba(255, 255, 255, 0.08);
+    --sidebar-bg: transparent;
+    --input-bg: rgba(255, 255, 255, 0.04);
+    --input-border: rgba(255, 255, 255, 0.08);
+    --input-placeholder: #9CA3AF; /* Gray-400 */
+    --gradient-text-start: #3B82F6; /* Blue-500 */
+    --gradient-text-end: #A855F7; /* Purple-500 */
+}
+
+.light-mode {
+    --app-bg: #F9FAFB; /* Gray-50 */
+    --app-text: #111827; /* Gray-900 */
+    --card-bg: #FFFFFF;
+    --border-color: #E5E7EB; /* Gray-200 */
+    --sidebar-bg: #FFFFFF;
+    --input-bg: #FFFFFF;
+    --input-border: #D1D5DB; /* Gray-300 */
+    --input-placeholder: #6B7280; /* Gray-500 */
+}
+
+/* Light mode additional overrides */
+.light-mode .text-gray-400 { color: #6B7280 !important; }
+.light-mode .text-gray-500 { color: #4B5563 !important; }
+.light-mode .text-gray-300 { color: #374151 !important; }
+.light-mode .bg-gray-800 { background-color: #F3F4F6 !important; } /* Invert dark bg containers */
+.light-mode .bg-gray-900 { background-color: #E5E7EB !important; }
+
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    background: #0F1115;
-    color: white;
+    background: var(--app-bg);
+    color: var(--app-text);
     overflow: hidden;
     height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 /* Glassmorphism effect */
 .glass-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); /* Subtle shadow for light mode cards */
     backdrop-filter: blur(10px);
     border-radius: 9px;
     /* Scaled: 14 * 0.67 */
@@ -240,9 +274,9 @@ input[type="url"],
 input[type="password"],
 select,
 textarea {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: white;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--app-text);
     padding: 7px 9px;
     /* Scaled: 10px 14px * 0.67 */
     border-radius: 5px;
@@ -250,6 +284,11 @@ textarea {
     width: 100%;
     font-size: 9.5px;
     /* Scaled: 14 * 0.67 */
+}
+
+.light-mode input::placeholder,
+.light-mode textarea::placeholder {
+    color: var(--input-placeholder);
 }
 
 input:focus,
@@ -389,4 +428,142 @@ input[type="range"]::-webkit-slider-runnable-track {
 .toggle-checkbox:checked:before {
     transform: translateX(0.8375rem);
     /* Scaled */
+}
+
+/* Sidebar Collapse Styles */
+.sidebar {
+    /* Transition moved to .sidebar.animated */
+    position: relative; 
+    overflow: hidden; /* Prevent overflow during transition */
+    background: var(--sidebar-bg);
+    transition: background-color 0.3s ease;
+}
+
+.light-mode .sidebar {
+    border-right: 1px solid var(--border-color);
+}
+
+.sidebar.animated {
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+}
+
+.sidebar.collapsed {
+    width: 50px;
+}
+
+/* Sidebar Toggle Button */
+.sidebar-toggle {
+    position: absolute;
+    bottom: 20px;
+    left: 50%; 
+    transform: translateX(-50%);
+    width: 28px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 50;
+    transition: all 0.2s;
+}
+
+/* Nav Item Base Transition */
+.nav-item {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    overflow: hidden;
+    /* Ensure flex consistency */
+    display: flex;
+    align-items: center;
+}
+
+/* Text Transition - No display:none to prevent flashing */
+.sidebar .text-xl, 
+.sidebar .font-semibold, 
+.sidebar .nav-item span {
+    transition: opacity 0.2s ease, max-width 0.3s ease, margin 0.3s ease;
+    opacity: 1;
+    max-width: 200px; /* Allow expansion */
+}
+
+/* Collapsed Text State */
+.sidebar.collapsed .text-xl, 
+.sidebar.collapsed .font-semibold,
+.sidebar.collapsed .nav-item span {
+    opacity: 0;
+    max-width: 0;
+    margin: 0;
+    pointer-events: none; /* Disable interaction */
+}
+
+/* Logo handling */
+.sidebar.collapsed .sidebar-logo {
+    opacity: 1;
+    display: block;
+    margin: 0 auto;
+    width: 28px;
+    height: 28px;
+}
+
+/* Collapsed Nav Item Layout */
+.sidebar.collapsed .nav-item {
+    padding: 0;
+    width: 36px;
+    height: 36px;
+    margin: 4px auto;
+    /* Animate gap to 0 */
+    gap: 0 !important; 
+    justify-content: center; /* This might still snap, but with width/margin transition it should be smoother */
+}
+
+/* Active state in collapsed */
+.sidebar.collapsed .nav-item.active {
+    background: rgba(59, 130, 246, 0.15);
+    border-left: none !important;
+    color: #60A5FA;
+    border-radius: 8px;
+}
+
+.sidebar.collapsed .nav-item svg {
+    margin: 0;
+    width: 20px;
+    height: 20px;
+}
+.sidebar-toggle:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.sidebar-toggle svg {
+    transition: transform 0.3s ease;
+    width: 18px;
+    height: 18px;
+}
+
+/* Default icon is Chevron Left (<), when collapsed rotate to Chevron Right (>) */
+.sidebar.collapsed .sidebar-toggle svg {
+    transform: rotate(180deg);
+}
+
+/* Tooltip for collapsed items (Optional, simple implementation) */
+.sidebar.collapsed .nav-item:hover::after {
+    content: attr(title); 
+    position: absolute;
+    left: 45px;
+    background: #1f2937;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    z-index: 100;
+    border: 1px solid rgba(255,255,255,0.1);
+    pointer-events: none;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    color: #fff;
 }

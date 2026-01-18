@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoClip Help</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles/global.css" />
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="p-6">
+        <div class="flex items-center gap-3 mb-8">
+          <img src="styles/icon.svg" class="w-10 h-10 sidebar-logo" alt="AutoClip Logo" />
+          <div class="text-xl font-semibold">AutoClip</div>
+        </div>
+
+        <nav class="space-y-2">
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('dashboard')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span class="text-gray-400">Dashboard</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('new-project')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="text-gray-400">New Project</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('queue')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+            </svg>
+            <span class="text-gray-400">Queue</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('clips')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z">
+              </path>
+            </svg>
+            <span class="text-gray-400">Clips</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('analytics')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+              </path>
+            </svg>
+            <span class="text-gray-400">Analytics</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('history')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="text-gray-400">History</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('export')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="text-gray-400">Export</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('logs')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span class="text-gray-400">Logs</span>
+          </div>
+
+          <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('settings')">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="text-gray-400">Settings</span>
+          </div>
+
+          <div class="nav-item active flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer"
+            onclick="window.router.navigate('help')">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="font-medium">Help</span>
+          </div>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Topbar -->
+      <div class="topbar flex items-center justify-between px-8">
+        <div>
+          <h1 class="text-2xl font-bold">Help & Tutorials</h1>
+          <p class="text-sm text-gray-400 mt-1">Learn how to use AutoClip effectively</p>
+        </div>
+      </div>
+
+      <!-- Dashboard Content -->
+      <div class="dashboard-content">
+        <!-- Quick Start -->
+        <div class="glass-card p-6 mb-6">
+          <div class="flex items-start gap-6">
+            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center flex-shrink-0">
+              <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold mb-2">Quick Start Guide</h2>
+              <p class="text-gray-400 mb-4">Get started with AutoClip in 3 easy steps</p>
+              <div class="grid grid-cols-3 gap-4">
+                <div class="p-4 bg-gray-800/50 rounded-lg">
+                  <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold mb-2">1</div>
+                  <div class="text-sm font-medium mb-1">Add Video</div>
+                  <div class="text-xs text-gray-500">Paste a YouTube link or select a local video file</div>
+                </div>
+                <div class="p-4 bg-gray-800/50 rounded-lg">
+                  <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold mb-2">2</div>
+                  <div class="text-sm font-medium mb-1">Configure</div>
+                  <div class="text-xs text-gray-500">Set clip count, duration, and aspect ratio</div>
+                </div>
+                <div class="p-4 bg-gray-800/50 rounded-lg">
+                  <div class="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold mb-2">3</div>
+                  <div class="text-sm font-medium mb-1">Generate</div>
+                  <div class="text-xs text-gray-500">Click Start and let AI create your clips!</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ Section -->
+        <div class="grid grid-cols-2 gap-6 mb-6">
+          <div class="glass-card p-5">
+            <h3 class="text-sm font-semibold text-gray-300 mb-4 flex items-center gap-2">
+              <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              Frequently Asked Questions
+            </h3>
+            <div class="space-y-3">
+              <details class="group">
+                <summary class="flex justify-between items-center cursor-pointer p-3 bg-gray-800/50 rounded-lg hover:bg-gray-800 transition-colors">
+                  <span class="text-sm">How does AI detect highlights?</span>
+                  <svg class="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </summary>
+                <div class="p-3 text-sm text-gray-400">
+                  AutoClip uses Whisper AI to transcribe audio, then analyzes speech patterns, keywords, and emotional cues to identify the most engaging moments.
+                </div>
+              </details>
+              
+              <details class="group">
+                <summary class="flex justify-between items-center cursor-pointer p-3 bg-gray-800/50 rounded-lg hover:bg-gray-800 transition-colors">
+                  <span class="text-sm">What video formats are supported?</span>
+                  <svg class="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </summary>
+                <div class="p-3 text-sm text-gray-400">
+                  MP4, MOV, AVI, MKV, and most common video formats. YouTube links are also fully supported.
+                </div>
+              </details>
+              
+              <details class="group">
+                <summary class="flex justify-between items-center cursor-pointer p-3 bg-gray-800/50 rounded-lg hover:bg-gray-800 transition-colors">
+                  <span class="text-sm">How do subtitles work?</span>
+                  <svg class="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </summary>
+                <div class="p-3 text-sm text-gray-400">
+                  Subtitles are automatically generated from the transcription and burned into the video with TikTok-style word-by-word animation.
+                </div>
+              </details>
+              
+              <details class="group">
+                <summary class="flex justify-between items-center cursor-pointer p-3 bg-gray-800/50 rounded-lg hover:bg-gray-800 transition-colors">
+                  <span class="text-sm">Can I customize the subtitle style?</span>
+                  <svg class="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </summary>
+                <div class="p-3 text-sm text-gray-400">
+                  Currently, subtitles use a modern TikTok-style design. Custom fonts and colors will be available in future updates.
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- Tips & Tricks -->
+          <div class="glass-card p-5">
+            <h3 class="text-sm font-semibold text-gray-300 mb-4 flex items-center gap-2">
+              <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+              </svg>
+              Tips & Tricks
+            </h3>
+            <div class="space-y-3">
+              <div class="p-3 bg-gray-800/50 rounded-lg flex gap-3">
+                <div class="w-8 h-8 rounded bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-medium">Use 9:16 for TikTok/Shorts</div>
+                  <div class="text-xs text-gray-500">Vertical format performs best on short-form platforms</div>
+                </div>
+              </div>
+              
+              <div class="p-3 bg-gray-800/50 rounded-lg flex gap-3">
+                <div class="w-8 h-8 rounded bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-medium">30-60 second clips work best</div>
+                  <div class="text-xs text-gray-500">Optimal for engagement on social platforms</div>
+                </div>
+              </div>
+              
+              <div class="p-3 bg-gray-800/50 rounded-lg flex gap-3">
+                <div class="w-8 h-8 rounded bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-medium">Quality matters!</div>
+                  <div class="text-xs text-gray-500">Use high-quality source videos for best results</div>
+                </div>
+              </div>
+              
+              <div class="p-3 bg-gray-800/50 rounded-lg flex gap-3">
+                <div class="w-8 h-8 rounded bg-orange-500/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-medium">Processing time varies</div>
+                  <div class="text-xs text-gray-500">Longer videos take more time to analyze</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keyboard Shortcuts -->
+        <div class="glass-card p-5 mb-6">
+          <h3 class="text-sm font-semibold text-gray-300 mb-4">Keyboard Shortcuts</h3>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="flex items-center gap-2">
+              <kbd class="px-2 py-1 bg-gray-800 rounded text-xs font-mono">⌘ N</kbd>
+              <span class="text-sm text-gray-400">New Project</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <kbd class="px-2 py-1 bg-gray-800 rounded text-xs font-mono">⌘ Q</kbd>
+              <span class="text-sm text-gray-400">View Queue</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <kbd class="px-2 py-1 bg-gray-800 rounded text-xs font-mono">⌘ ,</kbd>
+              <span class="text-sm text-gray-400">Settings</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <kbd class="px-2 py-1 bg-gray-800 rounded text-xs font-mono">Esc</kbd>
+              <span class="text-sm text-gray-400">Stop Processing</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact & Support -->
+        <div class="glass-card p-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-gray-300 mb-1">Need more help?</h3>
+              <p class="text-xs text-gray-500">Check our documentation or contact support</p>
+            </div>
+            <div class="flex gap-3">
+              <button class="btn-secondary text-sm flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+                Documentation
+              </button>
+              <button class="px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg text-sm font-medium flex items-center gap-2 hover:from-blue-600 hover:to-blue-700 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                </svg>
+                Contact Support
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="router.js"></script>
+  <script src="ui-controller.js"></script>
+</body>
+
+</html>
